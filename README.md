@@ -2,6 +2,9 @@
 
 **Luck has no slots.**
 
+**Live:** [number-challenge-seven.vercel.app](https://number-challenge-seven.vercel.app)
+**Source:** [github.com/raizo07/number-challenge](https://github.com/raizo07/number-challenge)
+
 Number Challenge is a skill-based number-placement game built from the ground up for **Celo**. Eighteen unique numbers from 1–999 are drawn one at a time. Place every number into one of eighteen slots while keeping the board in ascending order. Read the traps, bank power-ups at gem milestones, and keep your corridors open.
 
 Practice is completely off-chain and free. Paid runs settle on Celo, where the contract validates every move and auto-transfers $OG rewards when the board closes.
