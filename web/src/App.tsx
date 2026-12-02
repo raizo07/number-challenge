@@ -1,0 +1,302 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { Lobby } from './components/Lobby';
+import { GameScreen } from './components/GameScreen';
+import { HowToPlayModal, ResultModal, Toast, type GameResult, type ToastData } from './components/Modals';
+import { Logo } from './components/Logo';
+import { useWallet } from './chain/useWallet';
+import { useChainGame } from './chain/useChainGame';
+import {
+  createGame,
+  placeNumber,
+  randomSeed,
+  choosePower,
+  usePower,
+  resign,
+  type GameState,
+} from './game/engine';
+import {
+  clearRun,
+  loadRun,
+  loadStats,
+  recordPractice,
+  saveRun,
+  type PracticeStats,
+} from './game/storage';
+import type { BundleId } from './game/constants';
+
+type Screen = 'lobby' | 'game';
+type Mode = 'practice' | 'chain';
+
+function RunLoading({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="run-loading">
+      <div className="run-loading__inner">
+        <Logo />
+        <span className="run-loading__spinner"><Loader2 size={20} /></span>
+        <h2>Opening the board…</h2>
+        <p>Waiting for the Celo transaction to be indexed.</p>
+        <button className="btn btn--ghost btn--sm" onClick={onBack}>BACK TO ARENA</button>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const wallet = useWallet();
+  const chain = useChainGame(wallet);
+
+  const [screen, setScreen] = useState<Screen>('lobby');
+  const [mode, setMode] = useState<Mode>('practice');
+  const [practiceGame, setPracticeGame] = useState<GameState | null>(null);
+  const [practiceStats, setPracticeStats] = useState<PracticeStats>(() => loadStats());
+  const [savedRun, setSavedRun] = useState(false);
+  const [result, setResult] = useState<GameResult | null>(null);
+  const [howTo, setHowTo] = useState(false);
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const recorded = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const saved = loadRun<GameState>();
+    setSavedRun(Boolean(saved?.active));
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'practice' || !practiceGame) return;
+    saveRun(practiceGame);
+    setSavedRun(practiceGame.active);
+  }, [practiceGame, mode]);
+
+  useEffect(() => {
+    if (mode !== 'practice' || !practiceGame || practiceGame.active) return;
+    if (recorded.current.has(practiceGame.runId)) return;
+    recorded.current.add(practiceGame.runId);
+    const stats = recordPractice(practiceGame.placed, practiceGame.won, practiceGame.multiplier);
+    setPracticeStats(stats);
+    setResult({
+      filled: practiceGame.placed,
+      won: practiceGame.won,
+      reward: practiceGame.reward,
+      multiplier: practiceGame.multiplier,
+      mode: 'practice',
+      runId: practiceGame.runId,
+    });
+  }, [mode, practiceGame]);
+
+  useEffect(() => {
+    if (mode !== 'chain' || !chain.finished) return;
+    setResult({
+      filled: chain.finished.filled,
+      won: chain.finished.won,
+      reward: chain.finished.reward,
+      multiplier: chain.finished.multiplier,
+      mode: 'chain',
+      txHash: chain.finished.hash,
+    });
+    chain.clearFinished();
+  }, [chain.finished, chain, mode]);
+
+  useEffect(() => {
+    if (!chain.notice) return;
+    setToast({ id: chain.notice.id, kind: chain.notice.kind, message: chain.notice.message });
+    chain.dismissNotice();
+  }, [chain.notice, chain]);
+
+  useEffect(() => {
+    if (!wallet.error) return;
+    setToast({ id: Date.now(), kind: 'error', message: wallet.error });
+  }, [wallet.error]);
+
+  const startPractice = useCallback(() => {
+    const next = createGame({ seed: randomSeed(), multiplier: 1 });
+    setPracticeGame(next);
+    setMode('practice');
+    setScreen('game');
+    setResult(null);
+    setSavedRun(true);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  const resumePractice = useCallback(() => {
+    const saved = loadRun<GameState>();
+    if (!saved || !saved.active) {
+      setSavedRun(false);
+      startPractice();
+      return;
+    }
+    setPracticeGame(saved);
+    setMode('practice');
+    setScreen('game');
+    setResult(null);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [startPractice]);
+
+  const exitGame = useCallback(() => {
+    if (mode === 'practice' && practiceGame && !practiceGame.active) {
+      clearRun();
+      setSavedRun(false);
+    }
+    setScreen('lobby');
+    setResult(null);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [mode, practiceGame]);
+
+  const startChain = useCallback(
+    async (bundleId: BundleId) => {
+      const ok = await chain.enterBundle(bundleId);
+      if (ok) {
+        setMode('chain');
+        setScreen('game');
+        setResult(null);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      return ok;
+    },
+    [chain],
+  );
+
+  const resumeChain = useCallback(() => {
+    if (!chain.game) return;
+    setMode('chain');
+    setScreen('game');
+    setResult(null);
+  }, [chain.game]);
+
+  const handlePlace = useCallback(
+    async (slot: number) => {
+      if (mode === 'chain') {
+        await chain.place(slot);
+        return;
+      }
+      setPracticeGame((current) => {
+        if (!current) return current;
+        try {
+          return placeNumber(current, slot);
+        } catch (error) {
+          setToast({ id: Date.now(), kind: 'error', message: (error as Error).message });
+          return current;
+        }
+      });
+    },
+    [chain, mode],
+  );
+
+  const handleUsePower = useCallback(
+    async (index: number) => {
+      if (mode === 'chain') {
+        await chain.usePower(index);
+        return;
+      }
+      setPracticeGame((current) => {
+        if (!current) return current;
+        try {
+          return usePower(current, index);
+        } catch (error) {
+          setToast({ id: Date.now(), kind: 'error', message: (error as Error).message });
+          return current;
+        }
+      });
+    },
+    [chain, mode],
+  );
+
+  const handleChoosePower = useCallback(
+    async (index: number) => {
+      if (mode === 'chain') {
+        await chain.choosePower(index);
+        return;
+      }
+      setPracticeGame((current) => {
+        if (!current) return current;
+        try {
+          return choosePower(current, index);
+        } catch (error) {
+          setToast({ id: Date.now(), kind: 'error', message: (error as Error).message });
+          return current;
+        }
+      });
+    },
+    [chain, mode],
+  );
+
+  const handleResign = useCallback(async () => {
+    if (mode === 'chain') {
+      await chain.resign();
+      return;
+    }
+    setPracticeGame((current) => (current ? resign(current) : current));
+  }, [chain, mode]);
+
+  const playAgain = useCallback(() => {
+    setResult(null);
+    startPractice();
+  }, [startPractice]);
+
+  const game = mode === 'chain' ? chain.game : practiceGame;
+  const busy = mode === 'chain' ? chain.busy : null;
+
+  return (
+    <>
+      {screen === 'lobby' && (
+        <Lobby
+          wallet={wallet}
+          chain={chain}
+          practiceStats={practiceStats}
+          savedRun={savedRun}
+          onPractice={startPractice}
+          onResume={resumePractice}
+          onHowTo={() => setHowTo(true)}
+          onChainStart={startChain}
+          onChainResume={resumeChain}
+        />
+      )}
+
+      {screen === 'game' && mode === 'chain' && !game && <RunLoading onBack={exitGame} />}
+
+      {screen === 'game' && game && (
+        <GameScreen
+          game={game}
+          mode={mode}
+          busy={busy}
+          wallet={wallet}
+          onPlace={handlePlace}
+          onUsePower={handleUsePower}
+          onChoosePower={handleChoosePower}
+          onResign={handleResign}
+          onExit={exitGame}
+          onHowTo={() => setHowTo(true)}
+          onPlayAgain={() => {
+            if (mode === 'chain') {
+              exitGame();
+            } else {
+              playAgain();
+            }
+          }}
+        />
+      )}
+
+      {howTo && <HowToPlayModal onClose={() => setHowTo(false)} onPractice={() => { setHowTo(false); startPractice(); }} />}
+
+      {result && (
+        <ResultModal
+          result={result}
+          onClose={() => {
+            setResult(null);
+            chain.clearFinished();
+          }}
+          onAgain={playAgain}
+          onExit={() => {
+            setResult(null);
+            exitGame();
+          }}
+          onPractice={() => {
+            setResult(null);
+            startPractice();
+          }}
+        />
+      )}
+
+      <Toast data={toast} onClose={() => setToast(null)} />
+    </>
+  );
+}
