@@ -727,6 +727,26 @@
         "name": "totalEarned",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "totalFilled",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
+        "name": "resigns",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
+        "name": "lastFailureNumber",
+        "type": "uint16",
+        "internalType": "uint16"
+      },
+      {
+        "name": "lastFailureLevel",
+        "type": "uint8",
+        "internalType": "uint8"
       }
     ],
     "stateMutability": "view"
@@ -826,6 +846,72 @@
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "statsOf",
+    "inputs": [
+      {
+        "name": "player",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct NumberChallenge.PlayerStats",
+        "components": [
+          {
+            "name": "gamesPlayed",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "wins",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "bestFilled",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "totalEarned",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "totalFilled",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "resigns",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "failures",
+            "type": "uint16[19]",
+            "internalType": "uint16[19]"
+          },
+          {
+            "name": "lastFailureNumber",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "lastFailureLevel",
+            "type": "uint8",
+            "internalType": "uint8"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",

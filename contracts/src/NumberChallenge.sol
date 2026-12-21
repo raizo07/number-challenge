@@ -183,6 +183,11 @@ contract NumberChallenge {
         uint32 wins;
         uint8 bestFilled;
         uint256 totalEarned;
+        uint32 totalFilled;
+        uint32 resigns;
+        uint16[19] failures;
+        uint16 lastFailureNumber;
+        uint8 lastFailureLevel;
     }
 
     /* ------------------------------- immutables ----------------------------- */
@@ -356,7 +361,7 @@ contract NumberChallenge {
         }
 
         if (g.placed >= SLOT_COUNT) {
-            _finish(g, msg.sender, true);
+            _finish(g, msg.sender, true, false);
             return;
         }
 
@@ -439,7 +444,7 @@ contract NumberChallenge {
     function resign() external nonReentrant {
         Game storage g = games[msg.sender];
         if (!g.active) revert NoActiveGame();
-        _finish(g, msg.sender, false);
+        _finish(g, msg.sender, false, true);
     }
 
     /// @notice Permissionless deadlock check. The contract already checks every
@@ -449,7 +454,7 @@ contract NumberChallenge {
         if (!g.active || g.pendingDraw != 0) return;
         if (_canPlaceAnywhere(g, g.current)) return;
         if (_hasUsablePower(g)) return;
-        _finish(g, player, false);
+        _finish(g, player, false, false);
     }
 
     /* -------------------------------- views --------------------------------- */
@@ -475,6 +480,10 @@ contract NumberChallenge {
             v.slots[i] = g.slots[i];
             v.traps[i] = g.traps[i];
         }
+    }
+
+    function statsOf(address player) external view returns (PlayerStats memory) {
+        return playerStats[player];
     }
 
     function entriesOf(address player) external view returns (uint16[4] memory out) {
@@ -649,7 +658,7 @@ contract NumberChallenge {
     function _evaluate(Game storage g) internal {
         if (!g.active) return;
         if (g.placed >= SLOT_COUNT) {
-            _finish(g, msg.sender, true);
+            _finish(g, msg.sender, true, false);
             return;
         }
         if (g.pendingDraw != 0) return;
@@ -660,10 +669,10 @@ contract NumberChallenge {
         }
 
         g.blocked = true;
-        if (!_hasUsablePower(g)) _finish(g, msg.sender, false);
+        if (!_hasUsablePower(g)) _finish(g, msg.sender, false, false);
     }
 
-    function _finish(Game storage g, address player, bool won) internal {
+    function _finish(Game storage g, address player, bool won, bool voluntary) internal {
         if (!g.active) return;
         g.active = false;
         g.won = won;
@@ -676,7 +685,16 @@ contract NumberChallenge {
         g.rewardPaid = reward;
 
         PlayerStats storage stats = playerStats[player];
-        if (won) stats.wins++;
+        stats.totalFilled += uint32(g.placed);
+        if (won) {
+            stats.wins++;
+        } else if (voluntary) {
+            stats.resigns++;
+        } else {
+            stats.failures[g.placed]++;
+            stats.lastFailureNumber = g.current;
+            stats.lastFailureLevel = g.placed;
+        }
         if (g.placed > stats.bestFilled) stats.bestFilled = g.placed;
         if (reward > 0) {
             stats.totalEarned += reward;
