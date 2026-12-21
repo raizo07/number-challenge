@@ -21,6 +21,7 @@ Practice is completely off-chain and free. Paid runs settle on Celo, where the c
 | Power-up system | 7 power-ups, two-card gem draws at 6 / 12 / 16, one use each |
 | Reward settlement | On-chain, automatic, escrow-reserved $OG payouts |
 | Wallet | EIP-1193 injected wallets (MetaMask, Rabby, Valora dapp browser, etc.) |
+| Themes | Dark + light palettes, system preference default, persisted three-way switch |
 | Contracts | Solidity 0.8.24, Foundry tests, one-transaction buy + start |
 | UI | Responsive 1440px desktop game table through 390px mobile, accessible controls and focus states |
 
