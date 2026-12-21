@@ -208,6 +208,27 @@ describe('Number Challenge engine', () => {
     expect(after.reward).toBe(rewardFor(1, 1));
   });
 
+  it('records the blocking number and level when the board closes', () => {
+    const g = createGame({ seed: 321 });
+    g.slots = Array.from({ length: 18 }, () => null);
+    g.slots[0] = 500;
+    g.placed = 1;
+    g.current = 1;
+    g.next = 700;
+    g.pendingDraw = ['boostLow', 'halve'];
+    const finished = choosePower(g, 0);
+    expect(finished.active).toBe(false);
+    expect(finished.failure).toEqual({ number: 1, level: 1, reason: 'blocked' });
+  });
+
+  it('marks an early settlement as resigned rather than blocked', () => {
+    const g = createGame({ seed: 77 });
+    const active = placeNumber(g, bestSlot(g)!);
+    const settled = resign(active);
+    expect(settled.failure?.reason).toBe('resigned');
+    expect(settled.failure?.level).toBe(settled.placed);
+  });
+
   it('pays the same partial tier as the Solidity contract', () => {
     const g = createGame({ seed: 44, multiplier: 1.5 });
     const slot = bestSlot(g);

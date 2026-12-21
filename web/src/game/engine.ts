@@ -29,6 +29,14 @@ export interface PowerSlot {
   used: boolean;
 }
 
+export type GameFailureReason = 'blocked' | 'resigned';
+
+export interface GameFailure {
+  number: number;
+  level: number;
+  reason: GameFailureReason;
+}
+
 export interface GameFlash {
   kind: 'place' | 'trap' | 'power' | 'finish' | 'draw';
   slot?: number;
@@ -59,6 +67,7 @@ export interface GameState {
   reward: number;
   log: GameEvent[];
   flash: GameFlash | null;
+  failure: GameFailure | null;
   startedAt: number;
   finishedAt?: number;
   nextEventId: number;
@@ -167,6 +176,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     reward: 0,
     log: [],
     flash: null,
+    failure: null,
     startedAt: Date.now(),
     nextEventId: 1,
   };
@@ -276,7 +286,7 @@ export function placeNumber(state: GameState, slot: number): GameState {
   }
 
   if (g.placed >= SLOT_COUNT) {
-    finish(g, true);
+    finish(g, true, 'won');
     return g;
   }
 
@@ -386,7 +396,7 @@ export function resign(state: GameState): GameState {
   if (!state.active) return state;
   const g = clone(state);
   addEvent(g, 'neutral', 'Run banked', 'You ended the run and claimed the partial reward.');
-  finish(g, false);
+  finish(g, false, 'resigned');
   return g;
 }
 
@@ -418,7 +428,7 @@ function offerMilestone(g: GameState) {
 function evaluate(g: GameState) {
   if (!g.active) return;
   if (g.placed >= SLOT_COUNT) {
-    finish(g, true);
+    finish(g, true, 'won');
     return;
   }
   if (g.pendingDraw) return;
@@ -430,17 +440,20 @@ function evaluate(g: GameState) {
 
   g.blocked = true;
   if (usablePowerCount(g) === 0) {
-    finish(g, false);
+    finish(g, false, 'blocked');
   } else {
     addEvent(g, 'bad', 'Board locked', 'No legal slot for this number. Spend a power-up to break the deadlock.');
   }
 }
 
-function finish(g: GameState, won: boolean) {
+function finish(g: GameState, won: boolean, reason: 'won' | GameFailureReason) {
   if (!g.active) return;
   g.active = false;
   g.won = won;
   g.blocked = false;
+  g.failure = won
+    ? null
+    : { number: g.current, level: g.placed, reason: reason === 'resigned' ? 'resigned' : 'blocked' };
   g.reward = rewardFor(g.placed, g.multiplier);
   g.finishedAt = Date.now();
   g.flash = { kind: 'finish', nonce: g.nextEventId };

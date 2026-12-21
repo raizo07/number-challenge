@@ -57,6 +57,21 @@ export interface ChainResult {
   reward: number;
   multiplier: number;
   hash?: string;
+  failureNumber?: number | null;
+  failureLevel?: number | null;
+  failureReason?: 'blocked' | 'resigned' | null;
+}
+
+export interface ChainStats {
+  played: number;
+  wins: number;
+  best: number;
+  earned: number;
+  totalFilled: number;
+  resigns: number;
+  failures: number[];
+  lastFailureNumber: number;
+  lastFailureLevel: number;
 }
 
 export interface ChainBundle {
@@ -140,6 +155,7 @@ function mapChainGame(view: ChainGameView, multiplier: number, log: GameState['l
     reward: Number(formatEther(view.rewardPaid ?? 0n)),
     log,
     flash: null,
+    failure: null,
     startedAt: Date.now(),
     nextEventId: log.length + 1,
   };
@@ -153,13 +169,25 @@ export function useChainGame(wallet: WalletApi) {
   const [notice, setNotice] = useState<ChainNotice | null>(null);
   const [finished, setFinished] = useState<ChainResult | null>(null);
   const [rewardsPool, setRewardsPool] = useState<number>(0);
-  const [stats, setStats] = useState({ played: 0, wins: 0, best: 0, earned: 0 });
+  const [stats, setStats] = useState<ChainStats>({
+    played: 0,
+    wins: 0,
+    best: 0,
+    earned: 0,
+    totalFilled: 0,
+    resigns: 0,
+    failures: Array.from({ length: 19 }, () => 0),
+    lastFailureNumber: 0,
+    lastFailureLevel: 0,
+  });
   const wasActive = useRef(false);
   const logRef = useRef<GameState['log']>([]);
   const multiplierRef = useRef(1);
   const pollRef = useRef<number | null>(null);
   const lastHash = useRef<string | undefined>(undefined);
   const busyRef = useRef(false);
+  const lastActive = useRef<{ current: number; placed: number } | null>(null);
+  const voluntary = useRef(false);
 
   const pushNotice = useCallback((kind: ChainNotice['kind'], message: string) => {
     setNotice({ id: Date.now() + Math.random(), kind, message });
@@ -211,7 +239,7 @@ export function useChainGame(wallet: WalletApi) {
         publicClient.readContract({
           address: GAME_ADDRESS,
           abi: CONTRACT_ABI,
-          functionName: 'playerStats',
+          functionName: 'statsOf',
           args: [wallet.address],
         }),
         publicClient.readContract({
@@ -234,12 +262,22 @@ export function useChainGame(wallet: WalletApi) {
         wins?: number;
         bestFilled?: number;
         totalEarned?: bigint;
+        totalFilled?: number;
+        resigns?: number;
+        failures?: readonly number[];
+        lastFailureNumber?: number;
+        lastFailureLevel?: number;
       };
       setStats({
         played: n(statsRaw.gamesPlayed),
         wins: n(statsRaw.wins),
         best: n(statsRaw.bestFilled),
         earned: Number(formatEther(statsRaw.totalEarned ?? 0n)),
+        totalFilled: n(statsRaw.totalFilled),
+        resigns: n(statsRaw.resigns),
+        failures: Array.from({ length: 19 }, (_, index) => n(statsRaw.failures?.[index] ?? 0)),
+        lastFailureNumber: n(statsRaw.lastFailureNumber),
+        lastFailureLevel: n(statsRaw.lastFailureLevel),
       });
 
       const multiplierRaw = n(view.multiplierBps);
@@ -250,15 +288,22 @@ export function useChainGame(wallet: WalletApi) {
       if (mapped) setGame(mapped);
       if (view.active) {
         wasActive.current = true;
+        lastActive.current = { current: n(view.current), placed: n(view.placed) };
       } else if (wasActive.current) {
         wasActive.current = false;
+        const won = Boolean(view.won);
         setFinished({
           filled: n(view.placed),
-          won: view.won,
+          won,
           reward: Number(formatEther(view.rewardPaid ?? 0n)),
           multiplier,
           hash: lastHash.current,
+          failureNumber: won ? null : lastActive.current?.current ?? 0,
+          failureLevel: won ? null : n(view.placed),
+          failureReason: won ? null : voluntary.current ? 'resigned' : 'blocked',
         });
+        lastActive.current = null;
+        voluntary.current = false;
       }
       return view;
     } catch (error) {
@@ -276,6 +321,8 @@ export function useChainGame(wallet: WalletApi) {
       setGame(null);
       setFinished(null);
       wasActive.current = false;
+      lastActive.current = null;
+      voluntary.current = false;
       logRef.current = [];
       return;
     }
@@ -324,6 +371,8 @@ export function useChainGame(wallet: WalletApi) {
       const price = bundle?.price ?? MULTIPLIERS[bundleId].price;
       setFinished(null);
       wasActive.current = false;
+      lastActive.current = null;
+      voluntary.current = false;
       lastHash.current = undefined;
       logRef.current = [];
       const hash = await execute(
@@ -386,6 +435,7 @@ export function useChainGame(wallet: WalletApi) {
   const place = useCallback(
     async (slot: number) => {
       if (!wallet.address) return null;
+      voluntary.current = false;
       const walletClient = await getClient();
       if (!walletClient) return null;
       return execute(
@@ -408,6 +458,7 @@ export function useChainGame(wallet: WalletApi) {
 
   const choosePower = useCallback(
     async (index: number) => {
+      voluntary.current = false;
       let picked = '';
       if (game?.pendingDraw) {
         const raw = game.pendingDraw[index];
@@ -435,6 +486,7 @@ export function useChainGame(wallet: WalletApi) {
 
   const usePower = useCallback(
     async (index: number) => {
+      voluntary.current = false;
       const walletClient = await getClient();
       if (!walletClient) return null;
       return execute(
@@ -456,6 +508,7 @@ export function useChainGame(wallet: WalletApi) {
   );
 
   const resign = useCallback(async () => {
+    voluntary.current = true;
     const walletClient = await getClient();
     if (!walletClient) return null;
     return execute(
@@ -468,10 +521,11 @@ export function useChainGame(wallet: WalletApi) {
           args: [],
           account: walletClient.account!,
           chain: TARGET_CHAIN,
+          gas: 1_500_000n,
         }),
       'Partial reward sent in the same transaction',
     );
-  }, [execute, wallet]);
+  }, [execute, getClient]);
 
   const clearFinished = useCallback(() => setFinished(null), []);
   const dismissNotice = useCallback(() => setNotice(null), []);

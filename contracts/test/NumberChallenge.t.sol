@@ -19,6 +19,7 @@ contract NumberChallengeHarness is NumberChallenge {
         g.drawChoices[0] = POWER_HALVE;
         g.drawChoices[1] = POWER_BOOST_LOW;
         g.active = true;
+        playerStats[player].gamesPlayed = 1;
     }
 }
 
@@ -256,6 +257,37 @@ contract NumberChallengeTest is Test {
         assertFalse(v.active, "unusable powers must not hold a dead board open");
         assertEq(v.placed, 1);
         assertEq(og.balanceOf(alice), harness.previewReward(1, 10_000));
+
+        NumberChallenge.PlayerStats memory stats = harness.statsOf(alice);
+        assertEq(stats.gamesPlayed, 1);
+        assertEq(stats.wins, 0);
+        assertEq(stats.bestFilled, 1);
+        assertEq(stats.totalEarned, harness.previewReward(1, 10_000));
+        assertEq(stats.totalFilled, 1);
+        assertEq(stats.resigns, 0);
+        assertEq(stats.failures[1], 1);
+        assertEq(stats.lastFailureNumber, 1);
+        assertEq(stats.lastFailureLevel, 1);
+    }
+
+    function testResignCountsSeparatelyFromBlockedFailures() public {
+        _start(alice, 0);
+        uint8 slot = _slotFor(alice, 0);
+        vm.prank(alice);
+        game.place(slot);
+        vm.prank(alice);
+        game.resign();
+
+        NumberChallenge.PlayerStats memory stats = game.statsOf(alice);
+        assertEq(stats.gamesPlayed, 1);
+        assertEq(stats.wins, 0);
+        assertEq(stats.bestFilled, 1);
+        assertEq(stats.totalEarned, game.previewReward(1, 10_000));
+        assertEq(stats.totalFilled, 1);
+        assertEq(stats.resigns, 1);
+        assertEq(stats.failures[1], 0);
+        assertEq(stats.lastFailureNumber, 0);
+        assertEq(stats.lastFailureLevel, 0);
     }
 
     function testSettleIfBlockedCannotPayArbitraryCaller() public {

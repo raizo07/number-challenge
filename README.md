@@ -24,6 +24,7 @@ Practice is completely off-chain and free. Paid runs settle on Celo, where the c
 | Themes | Dark + light palettes, system preference default, persisted three-way switch |
 | Sound | Synthesised cues for placement, traps, gems, power-ups, deadlocks and settlement, plus mute + volume controls |
 | Learn mode | Five-step visual How to Play walkthrough with animated directional arrows and the full rulebook behind it |
+| Player stats | Player report modal with win rate, averages, failure histogram, last blocking number, and local/on-chain split |
 | Contracts | Solidity 0.8.24, Foundry tests, one-transaction buy + start |
 | UI | Responsive 1440px desktop game table through 390px mobile, accessible controls and focus states |
 
@@ -43,7 +44,7 @@ Practice is completely off-chain and free. Paid runs settle on Celo, where the c
 number-challenge/
 ├── contracts/                  # Foundry project
 │   ├── src/NumberChallenge.sol # game engine + OG ERC-20
-│   ├── test/                   # 16 Foundry tests
+│   ├── test/                   # 17 Foundry tests
 │   └── script/Deploy.s.sol     # Celo deployment + reward seed
 ├── web/                        # React 19 + Vite client
 │   ├── src/game/               # deterministic practice engine + tests
@@ -76,7 +77,7 @@ cd contracts && forge test
 cd web && npm test
 ```
 
-Current suites: **16/16 Foundry** and **11/11 Vitest**.
+Current suites: **17/17 Foundry** and **33/33 Vitest**.
 
 ## Game model
 

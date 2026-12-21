@@ -72,6 +72,7 @@ export function GameScreen({
   onExit,
   onHowTo,
   onPlayAgain,
+  onStats,
 }: {
   game: GameState;
   mode: 'practice' | 'chain';
@@ -84,6 +85,7 @@ export function GameScreen({
   onExit: () => void;
   onHowTo: () => void;
   onPlayAgain: () => void;
+  onStats: () => void;
 }) {
   const [powerConfirm, setPowerConfirm] = useState<number | null>(null);
   const [resignConfirm, setResignConfirm] = useState(false);
@@ -130,6 +132,7 @@ export function GameScreen({
             <span>{game.active ? 'PROJECTED' : 'CLAIMED'}</span>
             <strong>{formatOg(game.active ? projectedReward(game) : game.reward)}<i> OG</i></strong>
           </div>
+          <button className="icon-btn" onClick={onStats} aria-label="Player stats"><Trophy size={16} /></button>
           <ThemeToggle compact />
           <SoundToggle compact />
           {mode === 'practice' ? (

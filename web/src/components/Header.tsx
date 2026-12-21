@@ -87,10 +87,12 @@ export function Header({
   wallet,
   onHowTo,
   onPractice,
+  onStats,
 }: {
   wallet: WalletApi;
   onHowTo: () => void;
   onPractice: () => void;
+  onStats: () => void;
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -112,6 +114,7 @@ export function Header({
           <a href="#arena" onClick={() => setMobileOpen(false)}>Arena</a>
           <a href="#mechanics" onClick={() => setMobileOpen(false)}>Power-ups</a>
           <a href="#proof" onClick={() => setMobileOpen(false)}>Fairness</a>
+          <button onClick={() => { onStats(); setMobileOpen(false); }}>My stats</button>
           <button onClick={() => { onHowTo(); setMobileOpen(false); }}>How to play</button>
         </nav>
         <div className="site-header__actions">

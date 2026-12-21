@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Lobby } from './components/Lobby';
+import { StatsModal } from './components/StatsModal';
 import { GameScreen } from './components/GameScreen';
 import { HowToPlayModal, ResultModal, Toast, type GameResult, type ToastData } from './components/Modals';
 import { Logo } from './components/Logo';
@@ -24,6 +25,7 @@ import {
   type PracticeStats,
 } from './game/storage';
 import type { BundleId } from './game/constants';
+import { appendRunRecord, loadRunHistory, type RunRecord } from './game/history';
 import { useGameSounds } from './sound/useGameSounds';
 
 type Screen = 'lobby' | 'game';
@@ -54,6 +56,8 @@ export default function App() {
   const [savedRun, setSavedRun] = useState(false);
   const [result, setResult] = useState<GameResult | null>(null);
   const [howTo, setHowTo] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [runHistory, setRunHistory] = useState<RunRecord[]>(() => loadRunHistory());
   const [toast, setToast] = useState<ToastData | null>(null);
   const recorded = useRef<Set<string>>(new Set());
 
@@ -74,6 +78,18 @@ export default function App() {
     recorded.current.add(practiceGame.runId);
     const stats = recordPractice(practiceGame.placed, practiceGame.won, practiceGame.multiplier);
     setPracticeStats(stats);
+    const failure = practiceGame.failure;
+    setRunHistory((history) => appendRunRecord({
+      mode: 'practice',
+      runId: practiceGame.runId,
+      filled: practiceGame.placed,
+      won: practiceGame.won,
+      multiplier: practiceGame.multiplier,
+      reward: practiceGame.reward,
+      failureNumber: failure?.number ?? null,
+      failureLevel: failure?.level ?? null,
+      failureReason: failure?.reason ?? null,
+    }, history));
     setResult({
       filled: practiceGame.placed,
       won: practiceGame.won,
@@ -84,8 +100,25 @@ export default function App() {
     });
   }, [mode, practiceGame]);
 
+  const chainRecorded = useRef(new Set<string>());
+
   useEffect(() => {
     if (mode !== 'chain' || !chain.finished) return;
+    const historyKey = `${chain.finished.hash ?? 'chain'}:${chain.finished.filled}:${chain.finished.won}`;
+    if (!chainRecorded.current.has(historyKey)) {
+      chainRecorded.current.add(historyKey);
+      setRunHistory((history) => appendRunRecord({
+        mode: 'chain',
+        runId: chain.finished?.hash ?? 'ON-CHAIN',
+        filled: chain.finished!.filled,
+        won: chain.finished!.won,
+        multiplier: chain.finished!.multiplier,
+        reward: chain.finished!.reward,
+        failureNumber: chain.finished!.failureNumber ?? null,
+        failureLevel: chain.finished!.failureLevel ?? null,
+        failureReason: chain.finished!.failureReason ?? null,
+      }, history));
+    }
     setResult({
       filled: chain.finished.filled,
       won: chain.finished.won,
@@ -249,6 +282,7 @@ export default function App() {
           onPractice={startPractice}
           onResume={resumePractice}
           onHowTo={() => setHowTo(true)}
+          onStats={() => setStatsOpen(true)}
           onChainStart={startChain}
           onChainResume={resumeChain}
         />
@@ -268,6 +302,7 @@ export default function App() {
           onResign={handleResign}
           onExit={exitGame}
           onHowTo={() => setHowTo(true)}
+          onStats={() => setStatsOpen(true)}
           onPlayAgain={() => {
             if (mode === 'chain') {
               exitGame();
@@ -279,6 +314,17 @@ export default function App() {
       )}
 
       {howTo && <HowToPlayModal onClose={() => setHowTo(false)} onPractice={() => { setHowTo(false); startPractice(); }} />}
+
+      {statsOpen && (
+        <StatsModal
+          history={runHistory}
+          practiceStats={practiceStats}
+          chainStats={chain.stats}
+          wallet={wallet}
+          onClose={() => setStatsOpen(false)}
+          onPractice={() => { setStatsOpen(false); startPractice(); }}
+        />
+      )}
 
       {result && (
         <ResultModal

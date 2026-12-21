@@ -44,6 +44,7 @@ interface LobbyProps {
   onPractice: () => void;
   onResume: () => void;
   onHowTo: () => void;
+  onStats: () => void;
   onChainStart: (id: BundleId) => Promise<boolean>;
   onChainResume: () => void;
 }
@@ -253,6 +254,7 @@ export function Lobby({
   onPractice,
   onResume,
   onHowTo,
+  onStats,
   onChainStart,
   onChainResume,
 }: LobbyProps) {
@@ -265,7 +267,7 @@ export function Lobby({
 
   return (
     <div className="site-shell" id="top">
-      <Header wallet={wallet} onHowTo={onHowTo} onPractice={onPractice} />
+      <Header wallet={wallet} onHowTo={onHowTo} onPractice={onPractice} onStats={onStats} />
 
       <main>
         <section className="hero section-pad">
@@ -564,7 +566,7 @@ export function Lobby({
                 <span className={CONTRACTS_CONFIGURED ? 'status status--live' : 'status'}>{CONTRACTS_CONFIGURED ? 'LIVE' : 'NOT CONFIGURED'}</span>
               </div>
               <div className="proof-links">
-                <span><Check size={12} /> 16 Foundry tests</span>
+                <span><Check size={12} /> 17 Foundry tests</span>
                 <span><Check size={12} /> Escrowed reward reserve</span>
                 <span><Check size={12} /> 3-power cap</span>
               </div>
