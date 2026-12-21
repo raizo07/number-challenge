@@ -114,7 +114,7 @@ function reachMilestone(seedStart = 1): GameState {
   throw new Error('no milestone reached');
 }
 
-describe('Number Challenge engine', () => {
+describe('Slotline engine', () => {
   it('creates 18 unique numbers and five visible traps', () => {
     const g = createGame({ seed: 12345 });
     expect(g.deck).toHaveLength(18);

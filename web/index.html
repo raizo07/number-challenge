@@ -6,9 +6,10 @@
     <meta name="theme-color" content="#0a0e0a" />
     <meta
       name="description"
-      content="Number Challenge — a skill-based number placement game on Celo. Eighteen numbers, eighteen slots, one order. Practice free or play for OG."
+      content="Slotline — a skill-based number placement game on Celo. Eighteen numbers, eighteen slots, one order. Practice free or play for OG."
     />
-    <meta property="og:title" content="Number Challenge — Luck has no slots." />
+    <meta property="og:site_name" content="Slotline" />
+    <meta property="og:title" content="Slotline — Luck has no slots." />
     <meta
       property="og:description"
       content="Place 18 numbers in ascending order. Bank power-ups at gem milestones. Navigate five visible traps. Built on Celo."
@@ -16,16 +17,16 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Number Challenge — Luck has no slots." />
+    <meta name="twitter:title" content="Slotline — Luck has no slots." />
     <meta name="twitter:description" content="Place 18 numbers in ascending order. Bank power-ups. Navigate five visible traps. Built on Celo." />
     <meta name="twitter:image" content="/og.png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Number Challenge — Luck has no slots.</title>
+    <title>Slotline — Luck has no slots.</title>
     <script>
       (function () {
         try {
-          var key = 'number-challenge:theme:v1';
-          var pref = localStorage.getItem(key);
+          var key = 'slotline:theme:v1';
+          var pref = localStorage.getItem(key) || localStorage.getItem('number-challenge:theme:v1');
           if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
           var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var root = document.documentElement;

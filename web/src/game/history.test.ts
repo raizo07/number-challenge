@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FAILURE_BUCKET_COUNT,
+  LEGACY_RUN_HISTORY_KEY,
   RUN_HISTORY_KEY,
   appendRunRecord,
   clearRunHistory,
@@ -87,6 +88,10 @@ describe('run history', () => {
     expect(loadRunHistory()).toEqual([]);
     store[RUN_HISTORY_KEY] = JSON.stringify([null, 12, { bad: true }]);
     expect(loadRunHistory()).toEqual([]);
+    store[LEGACY_RUN_HISTORY_KEY] = JSON.stringify([record({ id: 'legacy' })]);
+    delete store[RUN_HISTORY_KEY];
+    expect(loadRunHistory()[0].id).toBe('legacy');
+    expect(store[RUN_HISTORY_KEY]).toBeTruthy();
     clearRunHistory();
     delete (globalThis as { window?: unknown }).window;
   });

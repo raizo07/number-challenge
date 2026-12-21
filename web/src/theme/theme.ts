@@ -1,7 +1,8 @@
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'number-challenge:theme:v1';
+export const THEME_STORAGE_KEY = 'slotline:theme:v1';
+export const LEGACY_THEME_STORAGE_KEY = 'number-challenge:theme:v1';
 export const THEME_PREFERENCES: ThemePreference[] = ['system', 'light', 'dark'];
 
 export function normalizeThemePreference(value: unknown): ThemePreference {
@@ -18,12 +19,20 @@ export function nextThemePreference(preference: ThemePreference): ThemePreferenc
   return THEME_PREFERENCES[(index + 1) % THEME_PREFERENCES.length];
 }
 
-type ReadableStorage = Pick<Storage, 'getItem'>;
+type ReadableStorage = Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>>;
 type WritableStorage = Pick<Storage, 'setItem'>;
 
 export function readThemePreference(storage?: ReadableStorage): ThemePreference {
   try {
-    return normalizeThemePreference(storage?.getItem(THEME_STORAGE_KEY));
+    const current = storage?.getItem(THEME_STORAGE_KEY);
+    if (current !== null && current !== undefined) return normalizeThemePreference(current);
+    const legacy = storage?.getItem(LEGACY_THEME_STORAGE_KEY);
+    if (legacy !== null && legacy !== undefined) {
+      const migrated = normalizeThemePreference(legacy);
+      storage?.setItem?.(THEME_STORAGE_KEY, migrated);
+      return migrated;
+    }
+    return 'system';
   } catch {
     return 'system';
   }

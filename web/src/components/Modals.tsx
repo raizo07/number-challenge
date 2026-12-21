@@ -220,11 +220,11 @@ export function ResultModal({
 
   const share = async () => {
     const text = result.won
-      ? `I filled all 18 slots in Number Challenge on Celo and banked ${formatOg(result.reward)} OG.`
-      : `I filled ${result.filled}/18 slots in Number Challenge on Celo and banked ${formatOg(result.reward)} OG.`;
+      ? `I filled all 18 slots in Slotline on Celo and banked ${formatOg(result.reward)} OG.`
+      : `I filled ${result.filled}/18 slots in Slotline on Celo and banked ${formatOg(result.reward)} OG.`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Number Challenge', text });
+        await navigator.share({ title: 'Slotline', text });
       } else {
         await navigator.clipboard.writeText(text);
         setCopied(true);
@@ -321,7 +321,7 @@ export function HowToPlayModal({ onClose, onPractice }: { onClose: () => void; o
         <button className="modal-close" onClick={onClose} aria-label="Close rules"><X size={18} /></button>
         <div className="how-head">
           <span className="micro-label">LEARN THE GAME</span>
-          <h2>How to play <em>Number Challenge.</em></h2>
+          <h2>How to play <em>Slotline.</em></h2>
           <p>Place 18 numbers in ascending order. Power-ups and traps bend the board; the order never bends.</p>
         </div>
         <div className="how-tabs" role="tablist">

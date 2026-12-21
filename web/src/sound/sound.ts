@@ -1,6 +1,7 @@
 import type { GameState } from '../game/engine';
 
-export const SOUND_STORAGE_KEY = 'number-challenge:sound:v1';
+export const SOUND_STORAGE_KEY = 'slotline:sound:v1';
+export const LEGACY_SOUND_STORAGE_KEY = 'number-challenge:sound:v1';
 
 export type SoundCue = 'place' | 'trap' | 'gem' | 'power' | 'blocked' | 'win' | 'lose';
 
@@ -29,10 +30,13 @@ export function normalizeSoundSettings(value: unknown): SoundSettings {
   };
 }
 
-export function readSoundSettings(storage?: Pick<Storage, 'getItem'>): SoundSettings {
+export function readSoundSettings(storage?: Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>>): SoundSettings {
   try {
-    const raw = storage?.getItem(SOUND_STORAGE_KEY);
-    return raw ? normalizeSoundSettings(JSON.parse(raw)) : { ...DEFAULT_SOUND_SETTINGS };
+    const raw = storage?.getItem(SOUND_STORAGE_KEY) ?? storage?.getItem(LEGACY_SOUND_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SOUND_SETTINGS };
+    const settings = normalizeSoundSettings(JSON.parse(raw));
+    if (!storage?.getItem(SOUND_STORAGE_KEY)) storage?.setItem?.(SOUND_STORAGE_KEY, JSON.stringify(settings));
+    return settings;
   } catch {
     return { ...DEFAULT_SOUND_SETTINGS };
   }

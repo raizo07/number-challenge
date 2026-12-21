@@ -1,5 +1,7 @@
-const KEY = 'number-challenge:practice:v1';
-const RUN_KEY = 'number-challenge:run:v1';
+const KEY = 'slotline:practice:v1';
+const RUN_KEY = 'slotline:run:v1';
+const LEGACY_KEY = 'number-challenge:practice:v1';
+const LEGACY_RUN_KEY = 'number-challenge:run:v1';
 
 export interface PracticeStats {
   runs: number;
@@ -24,8 +26,9 @@ export const EMPTY_STATS: PracticeStats = {
 
 export function loadStats(): PracticeStats {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
     if (!raw) return { ...EMPTY_STATS };
+    if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, raw);
     return { ...EMPTY_STATS, ...(JSON.parse(raw) as Partial<PracticeStats>) };
   } catch {
     return { ...EMPTY_STATS };
@@ -62,8 +65,9 @@ export function saveRun(run: unknown) {
 
 export function loadRun<T>(): T | null {
   try {
-    const raw = localStorage.getItem(RUN_KEY);
+    const raw = localStorage.getItem(RUN_KEY) ?? localStorage.getItem(LEGACY_RUN_KEY);
     if (!raw) return null;
+    if (!localStorage.getItem(RUN_KEY)) localStorage.setItem(RUN_KEY, raw);
     return JSON.parse(raw) as T;
   } catch {
     return null;
@@ -73,6 +77,7 @@ export function loadRun<T>(): T | null {
 export function clearRun() {
   try {
     localStorage.removeItem(RUN_KEY);
+    localStorage.removeItem(LEGACY_RUN_KEY);
   } catch {
     /* storage is best-effort */
   }

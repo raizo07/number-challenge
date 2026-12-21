@@ -36,9 +36,9 @@ const history = [
 
 async function seedHistory(page: Page) {
   await page.addInitScript((records) => {
-    localStorage.setItem('number-challenge:runs:v1', JSON.stringify(records));
+    localStorage.setItem('slotline:runs:v1', JSON.stringify(records));
     localStorage.setItem(
-      'number-challenge:practice:v1',
+      'slotline:practice:v1',
       JSON.stringify({ runs: 12, wins: 3, bestFilled: 18, totalFilled: 140, streak: 1, bestStreak: 2, xp: 2340 }),
     );
   }, history);
@@ -46,6 +46,13 @@ async function seedHistory(page: Page) {
 
 test('theme and sound preferences switch and persist', async ({ page }) => {
   await page.goto('/');
+  await expect(page).toHaveTitle(/Slotline/);
+  await expect(page.locator('.site-header .logo-number')).toHaveText('SLOTLINE');
+  const wordSpacing = await page.locator('.hero-line--sans').evaluate((el) => parseFloat(getComputedStyle(el).wordSpacing));
+  expect(wordSpacing).toBeGreaterThan(8);
+  await expect(page.locator('.protocol-strip')).not.toContainText('CELO');
+  await expect(page.locator('.hero .eyebrow')).not.toContainText('CELO');
+  await expect(page.locator('.site-footer')).toContainText('built on Celo');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   await page.locator('.site-header .theme-toggle').click();
@@ -110,6 +117,7 @@ test('practice run starts and places a number; mobile menu stays contained', asy
   await page.goto('/');
   await page.locator('.hero-actions .btn--yellow').click();
   await expect(page.locator('.game-shell')).toBeVisible();
+  await expect(page.locator('.stage-head .micro-label')).toHaveText('SLOTLINE');
   await expect(page.locator('.slot--legal')).toHaveCount(18);
   await page.locator('.slot--legal').first().click();
   await expect(page.locator('.stage-counter')).toContainText('01');

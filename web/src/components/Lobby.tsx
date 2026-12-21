@@ -282,7 +282,7 @@ export function Lobby({
         <section className="hero section-pad">
           <div className="hero-glow" />
           <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-dot" /> SKILL-BASED NUMBER PLACEMENT · BUILT ON CELO</div>
+            <div className="eyebrow"><span className="eyebrow-dot" /> SKILL-BASED NUMBER PLACEMENT</div>
             <h1>
               <span className="hero-line hero-line--sans">LUCK HAS</span>
               <span className="hero-line hero-line--serif">no <em>slots.</em></span>
@@ -330,7 +330,7 @@ export function Lobby({
           <div><span className="strip-glyph"><Zap size={14} /></span> ATOMIC DRAWS</div>
           <div><span className="strip-glyph"><ShieldCheck size={14} /></span> NO ADMIN BOARD CONTROL</div>
           <div><span className="strip-glyph"><Coins size={14} /></span> AUTO-PAID IN $OG</div>
-          <div><span className="strip-glyph"><CeloMark style={{ width: 14, height: 14 }} /></span> BUILT ON CELO</div>
+          <div><span className="strip-glyph"><Check size={14} /></span> THE LINE IS THE LAW</div>
           <div className="strip-marquee"><span>THE NEXT NUMBER IS NOT THE HARD PART · THE NEXT DECISION IS ·</span></div>
         </div>
 
@@ -597,7 +597,7 @@ export function Lobby({
             <div className="proof-card proof-card--contract">
               <span className="micro-label">CONTRACT</span>
               <div className="contract-row">
-                <span>NumberChallenge.sol</span>
+                <span>Slotline.sol</span>
                 <span className={CONTRACTS_CONFIGURED ? 'status status--live' : 'status'}>{CONTRACTS_CONFIGURED ? 'LIVE' : 'NOT CONFIGURED'}</span>
               </div>
               <div className="proof-links">
@@ -631,7 +631,7 @@ export function Lobby({
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} NUMBER CHALLENGE</span>
+          <span>© {new Date().getFullYear()} SLOTLINE</span>
           <span>18 SLOTS · 999 NUMBERS · ZERO REARRANGEMENT</span>
           <span>BUILT FOR CELO</span>
         </div>

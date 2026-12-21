@@ -1,4 +1,5 @@
-export const RUN_HISTORY_KEY = 'number-challenge:runs:v1';
+export const RUN_HISTORY_KEY = 'slotline:runs:v1';
+export const LEGACY_RUN_HISTORY_KEY = 'number-challenge:runs:v1';
 export const MAX_RUN_HISTORY = 200;
 export const FAILURE_BUCKET_COUNT = 19;
 
@@ -78,7 +79,10 @@ export function normalizeRunRecordForTest(value: unknown): RunRecord | null {
 
 export function loadRunHistory(): RunRecord[] {
   try {
-    const raw = storage()?.getItem(RUN_HISTORY_KEY);
+    const current = storage()?.getItem(RUN_HISTORY_KEY);
+    const legacy = current === null || current === undefined ? storage()?.getItem(LEGACY_RUN_HISTORY_KEY) : null;
+    const raw = current ?? legacy;
+    if (legacy) storage()?.setItem(RUN_HISTORY_KEY, legacy);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
