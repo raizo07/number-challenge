@@ -62,6 +62,15 @@ export interface ChainResult {
   failureReason?: 'blocked' | 'resigned' | null;
 }
 
+export interface LeaderboardRow {
+  rank: number;
+  player: string;
+  wins: number;
+  bestFilled: number;
+  totalEarned: number;
+  gamesPlayed: number;
+}
+
 export interface ChainStats {
   played: number;
   wins: number;
@@ -169,6 +178,8 @@ export function useChainGame(wallet: WalletApi) {
   const [notice, setNotice] = useState<ChainNotice | null>(null);
   const [finished, setFinished] = useState<ChainResult | null>(null);
   const [rewardsPool, setRewardsPool] = useState<number>(0);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
+  const [leaderboardRank, setLeaderboardRank] = useState(0);
   const [stats, setStats] = useState<ChainStats>({
     played: 0,
     wins: 0,
@@ -214,6 +225,45 @@ export function useChainGame(wallet: WalletApi) {
       return null;
     }
   }, [pushNotice, wallet]);
+
+  const readLeaderboard = useCallback(async () => {
+    if (!CONTRACTS_CONFIGURED || !GAME_ADDRESS) return;
+    try {
+      const page = await publicClient.readContract({
+        address: GAME_ADDRESS,
+        abi: CONTRACT_ABI,
+        functionName: 'leaderboardPage',
+      });
+      const rows = (page as unknown as readonly {
+        player?: string;
+        wins?: unknown;
+        bestFilled?: unknown;
+        totalEarned?: bigint;
+        gamesPlayed?: unknown;
+      }[]).map((entry, index) => ({
+        rank: index + 1,
+        player: String(entry.player),
+        wins: n(entry.wins),
+        bestFilled: n(entry.bestFilled),
+        totalEarned: Number(formatEther(entry.totalEarned ?? 0n)),
+        gamesPlayed: n(entry.gamesPlayed),
+      }));
+      setLeaderboard(rows);
+      if (wallet.address) {
+        const rank = await publicClient.readContract({
+          address: GAME_ADDRESS,
+          abi: CONTRACT_ABI,
+          functionName: 'leaderboardRank',
+          args: [wallet.address],
+        });
+        setLeaderboardRank(n(rank));
+      } else {
+        setLeaderboardRank(0);
+      }
+    } catch {
+      // Leaderboard is public and best-effort; never interrupt a run for it.
+    }
+  }, [wallet.address]);
 
   const readGame = useCallback(async (quiet = false) => {
     if (!CONTRACTS_CONFIGURED || !GAME_ADDRESS || !wallet.address) return null;
@@ -317,6 +367,17 @@ export function useChainGame(wallet: WalletApi) {
   }, [readGame]);
 
   useEffect(() => {
+    if (!CONTRACTS_CONFIGURED) {
+      setLeaderboard([]);
+      setLeaderboardRank(0);
+      return;
+    }
+    readLeaderboard();
+    const interval = window.setInterval(readLeaderboard, 12000);
+    return () => window.clearInterval(interval);
+  }, [readLeaderboard, wallet.address]);
+
+  useEffect(() => {
     if (!wallet.address) {
       setGame(null);
       setFinished(null);
@@ -349,6 +410,7 @@ export function useChainGame(wallet: WalletApi) {
         lastHash.current = hash;
         pushLog(`${label} confirmed`, detail || `Tx ${hash.slice(0, 10)}…${hash.slice(-4)}`, 'good');
         await readGame(true);
+        await readLeaderboard();
         pushNotice('success', `${label} confirmed on ${TARGET_CHAIN.name}.`);
         return hash;
       } catch (error) {
@@ -359,7 +421,7 @@ export function useChainGame(wallet: WalletApi) {
         setBusy(null);
       }
     },
-    [pushLog, pushNotice, readGame],
+    [pushLog, pushNotice, readGame, readLeaderboard],
   );
 
   const enterBundle = useCallback(
@@ -448,7 +510,7 @@ export function useChainGame(wallet: WalletApi) {
             args: [slot],
             account: walletClient.account!,
             chain: TARGET_CHAIN,
-            gas: 2_500_000n,
+            gas: 4_000_000n,
           }),
         `Placed ${game?.current ?? 'number'} in slot ${slot + 1}`,
       );
@@ -476,7 +538,7 @@ export function useChainGame(wallet: WalletApi) {
             args: [index],
             account: walletClient.account!,
             chain: TARGET_CHAIN,
-            gas: 1_500_000n,
+            gas: 2_500_000n,
           }),
         'Gem milestone resolved',
       );
@@ -499,7 +561,7 @@ export function useChainGame(wallet: WalletApi) {
             args: [index],
             account: walletClient.account!,
             chain: TARGET_CHAIN,
-            gas: 1_500_000n,
+            gas: 2_500_000n,
           }),
         'Power consumed on-chain',
       );
@@ -521,7 +583,7 @@ export function useChainGame(wallet: WalletApi) {
           args: [],
           account: walletClient.account!,
           chain: TARGET_CHAIN,
-          gas: 1_500_000n,
+          gas: 2_000_000n,
         }),
       'Partial reward sent in the same transaction',
     );
@@ -541,6 +603,8 @@ export function useChainGame(wallet: WalletApi) {
     finished,
     rewardsPool,
     stats,
+    leaderboard,
+    leaderboardRank,
     enterBundle,
     buyBundle,
     place,

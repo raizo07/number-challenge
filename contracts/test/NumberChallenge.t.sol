@@ -7,6 +7,15 @@ import "../src/NumberChallenge.sol";
 contract NumberChallengeHarness is NumberChallenge {
     constructor(address token) NumberChallenge(token) {}
 
+    function seedLeader(address player, uint32 wins, uint8 best, uint32 games, uint256 earned) external {
+        PlayerStats storage stats = playerStats[player];
+        stats.wins = wins;
+        stats.bestFilled = best;
+        stats.gamesPlayed = games;
+        stats.totalEarned = earned;
+        _refreshLeaderboard(player);
+    }
+
     function seedLockedGame(address player) external {
         Game storage g = games[player];
         g.slots[0] = 500;
@@ -29,6 +38,7 @@ contract NumberChallengeTest is Test {
 
     address internal alice = makeAddr("alice");
     address internal bob = makeAddr("bob");
+    address internal carol = makeAddr("carol");
     address internal treasury = makeAddr("treasury");
 
     function setUp() public {
@@ -203,6 +213,8 @@ contract NumberChallengeTest is Test {
         assertEq(game.reservedRewards(), 0);
         assertEq(game.totalRewardPaid(), expected);
         assertFalse(game.gameOf(alice).active);
+        assertEq(game.leaderboardCount(), 1);
+        assertEq(game.leaderboardRank(alice), 1);
     }
 
     function testFullRunAlwaysPaysAndTerminates() public {
@@ -288,6 +300,41 @@ contract NumberChallengeTest is Test {
         assertEq(stats.failures[1], 0);
         assertEq(stats.lastFailureNumber, 0);
         assertEq(stats.lastFailureLevel, 0);
+    }
+
+    function testLeaderboardRanksByWinsThenBoardThenEarnings() public {
+        NumberChallengeHarness harness = new NumberChallengeHarness(address(og));
+        harness.seedLeader(alice, 1, 18, 3, 10 ether);
+        harness.seedLeader(bob, 2, 10, 4, 5 ether);
+        harness.seedLeader(carol, 1, 18, 2, 20 ether);
+
+        NumberChallenge.LeaderboardEntry[] memory page = harness.leaderboardPage();
+        assertEq(page.length, 3);
+        assertEq(page[0].player, bob);
+        assertEq(page[1].player, carol);
+        assertEq(page[2].player, alice);
+        assertEq(harness.leaderboardRank(alice), 3);
+        assertEq(harness.leaderboardRank(bob), 1);
+    }
+
+    function testLeaderboardUpdatesExistingPlayerAndCapsAtTen() public {
+        NumberChallengeHarness harness = new NumberChallengeHarness(address(og));
+        for (uint32 i = 1; i <= 10; i++) {
+            harness.seedLeader(address(uint160(0x1000 + i)), i, 18, 1, 0);
+        }
+        assertEq(harness.leaderboardCount(), 10);
+        assertEq(harness.leaderboardRank(address(uint160(0x1000 + 1))), 10);
+
+        address newcomer = address(uint160(0x2000));
+        harness.seedLeader(newcomer, 50, 18, 1, 0);
+        assertEq(harness.leaderboardCount(), 10);
+        assertEq(harness.leaderboardRank(newcomer), 1);
+        assertEq(harness.leaderboardRank(address(uint160(0x1000 + 1))), 0);
+
+        // Re-seeding an existing player replaces their row instead of duplicating.
+        harness.seedLeader(newcomer, 1, 18, 2, 0);
+        assertEq(harness.leaderboardCount(), 10);
+        assertEq(harness.leaderboardRank(newcomer), 10);
     }
 
     function testSettleIfBlockedCannotPayArbitraryCaller() public {
