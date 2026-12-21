@@ -26,6 +26,7 @@ import {
   type PowerId,
 } from '../game/constants';
 import { PowerIcon, TrapIcon } from './GameIcons';
+import { HowToPlayExplainer } from './HowToPlayExplainer';
 import { useBodyLock } from './useBodyLock';
 import { HAS_EXPLORER, TARGET_CHAIN, explorerTx } from '../chain/config';
 
@@ -308,18 +309,18 @@ export function ResultModal({
 
 /* ------------------------------- HOW TO PLAY ----------------------------- */
 
-const HOW_TABS = ['Rules', 'Power-ups', 'Traps', 'Rewards', 'Fairness'] as const;
+const HOW_TABS = ['Visual', 'Rules', 'Power-ups', 'Traps', 'Rewards', 'Fairness'] as const;
 
 export function HowToPlayModal({ onClose, onPractice }: { onClose: () => void; onPractice: () => void }) {
   useBodyLock();
-  const [tab, setTab] = useState<(typeof HOW_TABS)[number]>('Rules');
+  const [tab, setTab] = useState<(typeof HOW_TABS)[number]>('Visual');
 
   return (
     <div className="modal-scrim modal-scrim--strong" role="dialog" aria-modal="true" aria-label="How to play">
       <div className="modal how-modal">
         <button className="modal-close" onClick={onClose} aria-label="Close rules"><X size={18} /></button>
         <div className="how-head">
-          <span className="micro-label">THE FULL RULEBOOK</span>
+          <span className="micro-label">LEARN THE GAME</span>
           <h2>How to play <em>Number Challenge.</em></h2>
           <p>Place 18 numbers in ascending order. Power-ups and traps bend the board; the order never bends.</p>
         </div>
@@ -331,6 +332,7 @@ export function HowToPlayModal({ onClose, onPractice }: { onClose: () => void; o
           ))}
         </div>
         <div className="how-body">
+          {tab === 'Visual' && <HowToPlayExplainer onOpenRules={() => setTab('Rules')} />}
           {tab === 'Rules' && (
             <div className="how-rules">
               <div className="rule-steps">
