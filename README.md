@@ -25,6 +25,7 @@ Practice is completely off-chain and free. Paid runs settle on Celo, where the c
 | Sound | Synthesised cues for placement, traps, gems, power-ups, deadlocks and settlement, plus mute + volume controls |
 | Learn mode | Five-step visual How to Play walkthrough with animated directional arrows and the full rulebook behind it |
 | Player stats | Player report modal with win rate, averages, failure histogram, last blocking number, and local/on-chain split |
+| Streaks | Daily play streak and consecutive full-clear streak, current + best, with local-calendar reset rules |
 | Contracts | Solidity 0.8.24, Foundry tests, one-transaction buy + start |
 | UI | Responsive 1440px desktop game table through 390px mobile, accessible controls and focus states |
 
@@ -77,7 +78,7 @@ cd contracts && forge test
 cd web && npm test
 ```
 
-Current suites: **17/17 Foundry** and **33/33 Vitest**.
+Current suites: **17/17 Foundry** and **40/40 Vitest**.
 
 ## Game model
 

@@ -157,3 +157,88 @@ export function clearRunHistory(): void {
     // no-op
   }
 }
+
+export interface StreakValue {
+  current: number;
+  best: number;
+}
+
+export interface Streaks {
+  daily: StreakValue;
+  win: StreakValue;
+}
+
+export function localDayKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function localDateFromDayKey(key: string): Date {
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(year, month - 1, day, 12);
+}
+
+function shiftLocalDay(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, 12);
+}
+
+/**
+ * Daily play streak: at least one completed run per local calendar day.
+ * A streak remains current through the whole day after the last play.
+ */
+export function calculateDailyStreak(records: Pick<RunRecord, 'playedAt'>[], now = new Date()): StreakValue {
+  const days = [...new Set(records.map((record) => localDayKey(new Date(record.playedAt))))].sort();
+  if (days.length === 0) return { current: 0, best: 0 };
+
+  let best = 1;
+  let run = 1;
+  for (let index = 1; index < days.length; index++) {
+    const previous = localDateFromDayKey(days[index - 1]);
+    if (localDayKey(shiftLocalDay(previous, 1)) === days[index]) run++;
+    else run = 1;
+    best = Math.max(best, run);
+  }
+
+  const daySet = new Set(days);
+  const today = localDayKey(now);
+  const yesterday = localDayKey(shiftLocalDay(now, -1));
+  let cursor: Date;
+  if (daySet.has(today)) cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  else if (daySet.has(yesterday)) cursor = shiftLocalDay(now, -1);
+  else return { current: 0, best };
+
+  let current = 0;
+  while (daySet.has(localDayKey(cursor))) {
+    current++;
+    cursor = shiftLocalDay(cursor, -1);
+  }
+  return { current, best: Math.max(best, current) };
+}
+
+/** Win streak: consecutive full clears in chronological run order. */
+export function calculateWinStreak(records: Pick<RunRecord, 'won' | 'playedAt'>[]): StreakValue {
+  const ordered = [...records].sort((a, b) => a.playedAt - b.playedAt);
+  let current = 0;
+  for (let index = ordered.length - 1; index >= 0; index--) {
+    if (!ordered[index].won) break;
+    current++;
+  }
+  let best = 0;
+  let run = 0;
+  for (const record of ordered) {
+    run = record.won ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return { current, best };
+}
+
+/** Compute both streak signals from the recorded run history. */
+export function calculateStreaks(records: RunRecord[], now = new Date()): Streaks {
+  const ordered = [...records].sort((a, b) => a.playedAt - b.playedAt);
+  return {
+    daily: calculateDailyStreak(ordered, now),
+    win: calculateWinStreak(ordered),
+  };
+}
