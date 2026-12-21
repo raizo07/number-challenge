@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Lobby } from './components/Lobby';
+import { LobbyV1 } from './components/LobbyV1';
+import { LobbyV2 } from './components/LobbyV2';
 import { StatsModal } from './components/StatsModal';
 import { GameScreen } from './components/GameScreen';
 import { HowToPlayModal, ResultModal, Toast, type GameResult, type ToastData } from './components/Modals';
@@ -27,6 +28,7 @@ import {
 import type { BundleId } from './game/constants';
 import { appendRunRecord, loadRunHistory, type RunRecord } from './game/history';
 import { useGameSounds } from './sound/useGameSounds';
+import { HOME_VERSION_STORAGE_KEY, homeVersionUrl, resolveHomeVersion, type HomeVersion } from './home/version';
 
 type Screen = 'lobby' | 'game';
 type Mode = 'practice' | 'chain';
@@ -50,6 +52,16 @@ export default function App() {
   const chain = useChainGame(wallet);
 
   const [screen, setScreen] = useState<Screen>('lobby');
+  const [homeVersion, setHomeVersion] = useState<HomeVersion>(() => {
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(HOME_VERSION_STORAGE_KEY);
+    } catch {
+      /* private mode still gets a usable homepage */
+    }
+    const buildDefault = import.meta.env.VITE_HOME_VERSION === '1' ? 1 : 2;
+    return resolveHomeVersion(window.location.search, stored, buildDefault);
+  });
   const [mode, setMode] = useState<Mode>('practice');
   const [practiceGame, setPracticeGame] = useState<GameState | null>(null);
   const [practiceStats, setPracticeStats] = useState<PracticeStats>(() => loadStats());
@@ -60,6 +72,25 @@ export default function App() {
   const [runHistory, setRunHistory] = useState<RunRecord[]>(() => loadRunHistory());
   const [toast, setToast] = useState<ToastData | null>(null);
   const recorded = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(HOME_VERSION_STORAGE_KEY, String(homeVersion));
+    } catch {
+      /* the URL still makes this switch explicit */
+    }
+  }, [homeVersion]);
+
+  const changeHomeVersion = useCallback((version: HomeVersion, anchor?: string) => {
+    setHomeVersion(version);
+    const url = new URL(homeVersionUrl(window.location.href, version), window.location.origin);
+    url.hash = anchor ?? '';
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
+    }));
+  }, []);
 
   useEffect(() => {
     const saved = loadRun<GameState>();
@@ -273,8 +304,21 @@ export default function App() {
 
   return (
     <>
-      {screen === 'lobby' && (
-        <Lobby
+      {screen === 'lobby' && homeVersion === 2 && (
+        <LobbyV2
+          practiceStats={practiceStats}
+          savedRun={savedRun}
+          onPractice={startPractice}
+          onResume={resumePractice}
+          onHowTo={() => setHowTo(true)}
+          onStats={() => setStatsOpen(true)}
+          onShowV1={() => changeHomeVersion(1)}
+          onOpenArena={() => changeHomeVersion(1, 'arena')}
+        />
+      )}
+
+      {screen === 'lobby' && homeVersion === 1 && (
+        <LobbyV1
           wallet={wallet}
           chain={chain}
           practiceStats={practiceStats}
@@ -286,6 +330,7 @@ export default function App() {
           onStats={() => setStatsOpen(true)}
           onChainStart={startChain}
           onChainResume={resumeChain}
+          onShowV2={() => changeHomeVersion(2)}
         />
       )}
 
@@ -304,6 +349,7 @@ export default function App() {
           onExit={exitGame}
           onHowTo={() => setHowTo(true)}
           onStats={() => setStatsOpen(true)}
+          focus={homeVersion === 2 && mode === 'practice'}
           onPlayAgain={() => {
             if (mode === 'chain') {
               exitGame();

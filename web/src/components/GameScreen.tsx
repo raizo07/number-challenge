@@ -73,6 +73,7 @@ export function GameScreen({
   onHowTo,
   onPlayAgain,
   onStats,
+  focus = false,
 }: {
   game: GameState;
   mode: 'practice' | 'chain';
@@ -86,6 +87,7 @@ export function GameScreen({
   onHowTo: () => void;
   onPlayAgain: () => void;
   onStats: () => void;
+  focus?: boolean;
 }) {
   const [powerConfirm, setPowerConfirm] = useState<number | null>(null);
   const [resignConfirm, setResignConfirm] = useState(false);
@@ -99,7 +101,7 @@ export function GameScreen({
   const armedPowers = game.powers.filter((p) => p && !p.used).length;
 
   return (
-    <div className="game-shell">
+    <div className={`game-shell ${focus ? 'game-shell--focus' : ''}`}>
       <header className="game-header">
         <div className="game-header__left">
           <button className="icon-btn" onClick={onExit} aria-label="Leave game">
@@ -175,11 +177,22 @@ export function GameScreen({
           <CurrentDraw game={game} onPlaceHint={() => {
             document.querySelector('.power-rail')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }} />
-          <PowerRail
-            game={game}
-            onUse={(index) => setPowerConfirm(index)}
-            onDraw={() => undefined}
-          />
+          {focus && !game.powers.some(Boolean) ? (
+            <div className="focus-power-tip">
+              <span className="panel-label"><span><Sparkles size={14} /> POWER-UPS</span></span>
+              <p>
+                {nextMilestone(game)
+                  ? `At ${nextMilestone(game)} filled, a gem offers two power-ups. Pick one to keep.`
+                  : 'All gem milestones passed.'}
+              </p>
+            </div>
+          ) : (
+            <PowerRail
+              game={game}
+              onUse={(index) => setPowerConfirm(index)}
+              onDraw={() => undefined}
+            />
+          )}
           <div className="rail-note">
             <span className="rail-note__icon"><ShieldCheck size={13} /></span>
             <span>{mode === 'practice' ? 'Practice is fully off-chain. No wallet, no gas, no risk.' : 'Every move settles on Celo. Rewards auto-claim at game over.'}</span>
@@ -199,7 +212,13 @@ export function GameScreen({
           </div>
 
           <div className="stage-core">
-            {game.active && game.placed === 0 && (
+            {focus && game.active && game.placed === 0 ? (
+              <div className="first-move-tip first-move-tip--focus">
+                <span className="micro-label">HOW TO PLAY</span>
+                <strong>Tap a glowing slot.</strong>
+                <span>Smaller numbers go left. Larger numbers go right. Equal neighbours are allowed.</span>
+              </div>
+            ) : !focus && game.active && game.placed === 0 && (
               <div className="first-move-tip">
                 <span className="micro-label">FIRST MOVE</span>
                 <strong>Own the middle.</strong>
