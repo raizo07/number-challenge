@@ -24,6 +24,7 @@ import {
   type PracticeStats,
 } from './game/storage';
 import type { BundleId } from './game/constants';
+import { useGameSounds } from './sound/useGameSounds';
 
 type Screen = 'lobby' | 'game';
 type Mode = 'practice' | 'chain';
@@ -234,6 +235,8 @@ export default function App() {
 
   const game = mode === 'chain' ? chain.game : practiceGame;
   const busy = mode === 'chain' ? chain.busy : null;
+
+  useGameSounds(game);
 
   return (
     <>
