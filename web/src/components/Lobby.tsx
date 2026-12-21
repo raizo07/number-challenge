@@ -31,6 +31,7 @@ import {
   type TrapId,
 } from '../game/constants';
 import type { PracticeStats } from '../game/storage';
+import { calculateStreaks, type RunRecord } from '../game/history';
 import type { WalletApi } from '../chain/useWallet';
 import type { ChainGameApi } from '../chain/useChainGame';
 import { CONTRACTS_CONFIGURED, TARGET_CHAIN } from '../chain/config';
@@ -40,6 +41,7 @@ interface LobbyProps {
   wallet: WalletApi;
   chain: ChainGameApi;
   practiceStats: PracticeStats;
+  runHistory: RunRecord[];
   savedRun: boolean;
   onPractice: () => void;
   onResume: () => void;
@@ -250,6 +252,7 @@ export function Lobby({
   wallet,
   chain,
   practiceStats,
+  runHistory,
   savedRun,
   onPractice,
   onResume,
@@ -263,6 +266,11 @@ export function Lobby({
   const selectedBundle = useMemo(() => MULTIPLIERS.find((b) => b.id === selected)!, [selected]);
   const activeChainRun = Boolean(chain.game?.active);
   const winRate = practiceStats.runs ? Math.round((practiceStats.wins / practiceStats.runs) * 100) : 0;
+  const streaks = useMemo(() => calculateStreaks(runHistory), [runHistory]);
+  const winStreak = {
+    current: Math.max(streaks.win.current, practiceStats.streak),
+    best: Math.max(streaks.win.best, practiceStats.bestStreak),
+  };
   const fullReward = formatOg(BASE_REWARDS[18] * selectedBundle.multiplier);
 
   return (
@@ -504,13 +512,18 @@ export function Lobby({
               <div><span>RUNS</span><strong>{practiceStats.runs.toString().padStart(2, '0')}</strong></div>
               <div><span>WIN RATE</span><strong>{winRate}%</strong></div>
               <div><span>BEST BOARD</span><strong>{practiceStats.bestFilled}/18</strong></div>
-              <div><span>STREAK</span><strong>{practiceStats.bestStreak}</strong></div>
+              <div><span>WIN STREAK</span><strong>{winStreak.current}</strong><small>best {winStreak.best}</small></div>
+              <div className="practice-daily">
+                <span><Flame size={14} /> DAILY PLAY STREAK</span>
+                <strong>{streaks.daily.current}<i>{streaks.daily.current === 1 ? 'day' : 'days'}</i></strong>
+                <small>best {streaks.daily.best} · local calendar days</small>
+              </div>
               <div className="practice-xp">
                 <span>PRACTICE XP</span>
                 <strong>{practiceStats.xp.toLocaleString('en-US')}</strong>
                 <div className="xp-track"><i style={{ width: `${Math.min(100, (practiceStats.xp % 1000) / 10)}%` }} /></div>
               </div>
-              <span className="practice-note"><Trophy size={13} /> Stats stored locally on this device</span>
+              <span className="practice-note"><Trophy size={13} /> Stored locally · daily streak uses your local calendar</span>
             </div>
           </div>
         </section>

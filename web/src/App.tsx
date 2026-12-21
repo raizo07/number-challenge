@@ -278,6 +278,7 @@ export default function App() {
           wallet={wallet}
           chain={chain}
           practiceStats={practiceStats}
+          runHistory={runHistory}
           savedRun={savedRun}
           onPractice={startPractice}
           onResume={resumePractice}

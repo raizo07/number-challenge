@@ -17,6 +17,7 @@ import type { ChainStats } from '../chain/useChainGame';
 import type { WalletApi } from '../chain/useWallet';
 import type { PracticeStats } from '../game/storage';
 import {
+  calculateStreaks,
   summarizeHistory,
   type RunMode,
   type RunRecord,
@@ -157,6 +158,11 @@ export function StatsModal({
   const chainRecords = useMemo(() => history.filter((record) => record.mode === 'chain'), [history]);
   const localPractice = useMemo(() => summarizeHistory(practiceRecords), [practiceRecords]);
   const localChain = useMemo(() => summarizeHistory(chainRecords), [chainRecords]);
+  const streaks = useMemo(() => calculateStreaks(history), [history]);
+  const winStreak = {
+    current: Math.max(streaks.win.current, practiceStats.streak),
+    best: Math.max(streaks.win.best, practiceStats.bestStreak),
+  };
 
   const practiceRuns = Math.max(practiceStats.runs, localPractice.runs);
   const practiceWins = Math.max(practiceStats.wins, localPractice.wins);
@@ -189,6 +195,17 @@ export function StatsModal({
           <button role="tab" aria-selected={tab === 'chain'} className={tab === 'chain' ? 'is-active' : ''} onClick={() => setTab('chain')}>
             <Coins size={15} /> On-chain <span>{chainStats.played}</span>
           </button>
+        </div>
+
+        <div className="streak-pair">
+          <div className="streak-card streak-card--daily">
+            <span className="streak-card__icon"><Flame size={19} /></span>
+            <span className="streak-card__copy"><span className="micro-label">DAILY PLAY STREAK</span><strong>{streaks.daily.current} <i>{streaks.daily.current === 1 ? 'day' : 'days'}</i></strong><small>best {streaks.daily.best} · local calendar days</small></span>
+          </div>
+          <div className="streak-card streak-card--win">
+            <span className="streak-card__icon"><Trophy size={19} /></span>
+            <span className="streak-card__copy"><span className="micro-label">WIN STREAK</span><strong>{winStreak.current} <i>{winStreak.current === 1 ? 'clear' : 'clears'}</i></strong><small>best {winStreak.best} · consecutive full boards</small></span>
+          </div>
         </div>
 
         {isPractice ? (
