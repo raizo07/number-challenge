@@ -304,7 +304,7 @@
       {
         "name": "out",
         "type": "tuple[4]",
-        "internalType": "struct NumberChallenge.Bundle[4]",
+        "internalType": "struct Slotline.Bundle[4]",
         "components": [
           {
             "name": "price",
@@ -553,7 +553,7 @@
       {
         "name": "v",
         "type": "tuple",
-        "internalType": "struct NumberChallenge.GameView",
+        "internalType": "struct Slotline.GameView",
         "components": [
           {
             "name": "active",
@@ -666,7 +666,7 @@
       {
         "name": "page",
         "type": "tuple[]",
-        "internalType": "struct NumberChallenge.LeaderboardEntry[]",
+        "internalType": "struct Slotline.LeaderboardEntry[]",
         "components": [
           {
             "name": "player",
@@ -933,7 +933,7 @@
       {
         "name": "",
         "type": "tuple",
-        "internalType": "struct NumberChallenge.PlayerStats",
+        "internalType": "struct Slotline.PlayerStats",
         "components": [
           {
             "name": "gamesPlayed",

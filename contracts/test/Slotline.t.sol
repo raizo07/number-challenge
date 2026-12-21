@@ -2,10 +2,10 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import "../src/NumberChallenge.sol";
+import "../src/Slotline.sol";
 
-contract NumberChallengeHarness is NumberChallenge {
-    constructor(address token) NumberChallenge(token) {}
+contract SlotlineHarness is Slotline {
+    constructor(address token) Slotline(token) {}
 
     function seedLeader(address player, uint32 wins, uint8 best, uint32 games, uint256 earned) external {
         PlayerStats storage stats = playerStats[player];
@@ -32,9 +32,9 @@ contract NumberChallengeHarness is NumberChallenge {
     }
 }
 
-contract NumberChallengeTest is Test {
+contract SlotlineTest is Test {
     OGToken internal og;
-    NumberChallenge internal game;
+    Slotline internal game;
 
     address internal alice = makeAddr("alice");
     address internal bob = makeAddr("bob");
@@ -45,7 +45,7 @@ contract NumberChallengeTest is Test {
         vm.warp(1_767_268_800);
         vm.roll(100);
         og = new OGToken(treasury);
-        game = new NumberChallenge(address(og));
+        game = new Slotline(address(og));
 
         vm.startPrank(treasury);
         og.approve(address(game), 10_000_000 ether);
@@ -96,7 +96,7 @@ contract NumberChallengeTest is Test {
         assertTrue(game.gameOf(alice).active);
         assertEq(game.totalGames(), 1);
 
-        NumberChallenge.GameView memory v = game.gameOf(alice);
+        Slotline.GameView memory v = game.gameOf(alice);
         assertEq(v.placed, 0);
         assertEq(v.pendingDraw, 0);
         assertGt(v.current, 0);
@@ -138,7 +138,7 @@ contract NumberChallengeTest is Test {
         vm.prank(alice);
         game.place(slot);
 
-        NumberChallenge.GameView memory v = game.gameOf(alice);
+        Slotline.GameView memory v = game.gameOf(alice);
         assertEq(v.placed, 1);
         assertEq(v.slots[slot], v.slots[slot]);
         assertTrue(v.slots[slot] > 0);
@@ -156,7 +156,7 @@ contract NumberChallengeTest is Test {
     }
 
     function testMilestoneOffersPowerAndChoice() public {
-        (address player, NumberChallenge.GameView memory v) = _reachMilestoneSix();
+        (address player, Slotline.GameView memory v) = _reachMilestoneSix();
         assertEq(v.placed, 6);
         assertEq(v.pendingDraw, 1);
         assertTrue(v.drawChoices[0] >= 1 && v.drawChoices[0] <= 7);
@@ -172,12 +172,12 @@ contract NumberChallengeTest is Test {
     }
 
     function testPowerUseConsumesOneShot() public {
-        (address player, NumberChallenge.GameView memory v) = _reachMilestoneSix();
+        (address player, Slotline.GameView memory v) = _reachMilestoneSix();
         uint8 firstChoice = v.drawChoices[0];
         vm.prank(player);
         game.choosePower(0);
 
-        NumberChallenge.GameView memory before = game.gameOf(player);
+        Slotline.GameView memory before = game.gameOf(player);
         assertEq(before.powers[0], firstChoice);
         uint8 kind = before.powers[0];
 
@@ -188,7 +188,7 @@ contract NumberChallengeTest is Test {
         vm.prank(player);
         game.usePower(0);
 
-        NumberChallenge.GameView memory afterView = game.gameOf(player);
+        Slotline.GameView memory afterView = game.gameOf(player);
         assertEq(afterView.usedPowers & 1, 1);
         assertTrue(afterView.current > 0);
 
@@ -221,7 +221,7 @@ contract NumberChallengeTest is Test {
         _start(alice, 1);
         uint256 guard;
         while (game.gameOf(alice).active && guard < 120) {
-            NumberChallenge.GameView memory v = game.gameOf(alice);
+            Slotline.GameView memory v = game.gameOf(alice);
             if (v.pendingDraw != 0) {
                 uint8 choice = _usableChoice(v);
                 vm.prank(alice);
@@ -249,7 +249,7 @@ contract NumberChallengeTest is Test {
             guard++;
         }
         assertLt(guard, 120, "loop guard");
-        NumberChallenge.GameView memory finalView = game.gameOf(alice);
+        Slotline.GameView memory finalView = game.gameOf(alice);
         assertFalse(finalView.active, "run must end");
         assertGt(finalView.placed, 0);
         assertEq(og.balanceOf(alice), finalView.rewardPaid);
@@ -257,7 +257,7 @@ contract NumberChallengeTest is Test {
     }
 
     function testUnusablePowerDoesNotKeepDeadBoardAlive() public {
-        NumberChallengeHarness harness = new NumberChallengeHarness(address(og));
+        SlotlineHarness harness = new SlotlineHarness(address(og));
         vm.prank(treasury);
         og.transfer(address(harness), 1_000 ether);
         harness.seedLockedGame(alice);
@@ -265,12 +265,12 @@ contract NumberChallengeTest is Test {
         vm.prank(alice);
         harness.choosePower(0);
 
-        NumberChallenge.GameView memory v = harness.gameOf(alice);
+        Slotline.GameView memory v = harness.gameOf(alice);
         assertFalse(v.active, "unusable powers must not hold a dead board open");
         assertEq(v.placed, 1);
         assertEq(og.balanceOf(alice), harness.previewReward(1, 10_000));
 
-        NumberChallenge.PlayerStats memory stats = harness.statsOf(alice);
+        Slotline.PlayerStats memory stats = harness.statsOf(alice);
         assertEq(stats.gamesPlayed, 1);
         assertEq(stats.wins, 0);
         assertEq(stats.bestFilled, 1);
@@ -290,7 +290,7 @@ contract NumberChallengeTest is Test {
         vm.prank(alice);
         game.resign();
 
-        NumberChallenge.PlayerStats memory stats = game.statsOf(alice);
+        Slotline.PlayerStats memory stats = game.statsOf(alice);
         assertEq(stats.gamesPlayed, 1);
         assertEq(stats.wins, 0);
         assertEq(stats.bestFilled, 1);
@@ -303,12 +303,12 @@ contract NumberChallengeTest is Test {
     }
 
     function testLeaderboardRanksByWinsThenBoardThenEarnings() public {
-        NumberChallengeHarness harness = new NumberChallengeHarness(address(og));
+        SlotlineHarness harness = new SlotlineHarness(address(og));
         harness.seedLeader(alice, 1, 18, 3, 10 ether);
         harness.seedLeader(bob, 2, 10, 4, 5 ether);
         harness.seedLeader(carol, 1, 18, 2, 20 ether);
 
-        NumberChallenge.LeaderboardEntry[] memory page = harness.leaderboardPage();
+        Slotline.LeaderboardEntry[] memory page = harness.leaderboardPage();
         assertEq(page.length, 3);
         assertEq(page[0].player, bob);
         assertEq(page[1].player, carol);
@@ -318,7 +318,7 @@ contract NumberChallengeTest is Test {
     }
 
     function testLeaderboardUpdatesExistingPlayerAndCapsAtTen() public {
-        NumberChallengeHarness harness = new NumberChallengeHarness(address(og));
+        SlotlineHarness harness = new SlotlineHarness(address(og));
         for (uint32 i = 1; i <= 10; i++) {
             harness.seedLeader(address(uint160(0x1000 + i)), i, 18, 1, 0);
         }
@@ -345,7 +345,7 @@ contract NumberChallengeTest is Test {
     }
 
     function testRewardPoolGuard() public {
-        NumberChallenge poor = new NumberChallenge(address(og));
+        Slotline poor = new Slotline(address(og));
         vm.prank(alice);
         poor.buyBundle{value: 0.5 ether}(0);
         vm.prank(alice);
@@ -375,12 +375,12 @@ contract NumberChallengeTest is Test {
 
     /* ------------------------------- helpers -------------------------------- */
 
-    function _usableChoice(NumberChallenge.GameView memory v) internal pure returns (uint8) {
+    function _usableChoice(Slotline.GameView memory v) internal pure returns (uint8) {
         // Both offers are always valid when drawn. Prefer the first one.
         return v.drawChoices[0] == 0 ? 1 : 0;
     }
 
-    function _reachMilestoneSix() internal returns (address player, NumberChallenge.GameView memory gameView) {
+    function _reachMilestoneSix() internal returns (address player, Slotline.GameView memory gameView) {
         for (uint256 attempt = 0; attempt < 40; attempt++) {
             player = address(uint160(0x10000 + attempt));
             vm.deal(player, 10 ether);
@@ -390,7 +390,7 @@ contract NumberChallengeTest is Test {
 
             bool alive = true;
             for (uint8 i = 0; i < 6; i++) {
-                NumberChallenge.GameView memory v = game.gameOf(player);
+                Slotline.GameView memory v = game.gameOf(player);
                 if (!v.active) {
                     alive = false;
                     break;
@@ -425,7 +425,7 @@ contract NumberChallengeTest is Test {
     ///      run of empty slots. This preserves breathing room on both sides and
     ///      is representative of the strategy a skilled player would use.
     function _slotForOrMax(address player) internal view returns (uint8) {
-        NumberChallenge.GameView memory v = game.gameOf(player);
+        Slotline.GameView memory v = game.gameOf(player);
         uint8 best = type(uint8).max;
         uint256 bestScore;
         for (uint8 i = 0; i < 18; i++) {

@@ -1,17 +1,17 @@
-# Number Challenge
+# Slotline
 
 **Luck has no slots.**
 
 **Live:** [number-challenge-seven.vercel.app](https://number-challenge-seven.vercel.app)
-**Source:** [github.com/raizo07/number-challenge](https://github.com/raizo07/number-challenge)
+**Source:** [github.com/raizo07/slotline](https://github.com/raizo07/slotline)
 
-![CI](https://github.com/raizo07/number-challenge/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/raizo07/slotline/actions/workflows/ci.yml/badge.svg)
 
-Number Challenge is a skill-based number-placement game built from the ground up for **Celo**. Eighteen unique numbers from 1–999 are drawn one at a time. Place every number into one of eighteen slots while keeping the board in ascending order. Read the traps, bank power-ups at gem milestones, and keep your corridors open.
+Slotline is a skill-based number-placement game built from the ground up for **Celo**. Eighteen unique numbers from 1–999 are drawn one at a time. Place every number into one of eighteen slots while keeping the board in ascending order. Read the traps, bank power-ups at gem milestones, and keep your corridors open.
 
 Practice is completely off-chain and free. Paid runs settle on Celo, where the contract validates every move and auto-transfers $OG rewards when the board closes.
 
-![Number Challenge lobby](docs/lobby.png)
+![Slotline lobby](docs/lobby.png)
 
 ## What is in this build
 
@@ -45,9 +45,9 @@ Practice is completely off-chain and free. Paid runs settle on Celo, where the c
 ## Repository layout
 
 ```text
-number-challenge/
+slotline/
 ├── contracts/                  # Foundry project
-│   ├── src/NumberChallenge.sol # game engine + OG ERC-20
+│   ├── src/Slotline.sol # game engine + OG ERC-20
 │   ├── test/                   # 19 Foundry tests
 │   └── script/Deploy.s.sol     # Celo deployment + reward seed
 ├── web/                        # React 19 + Vite client
@@ -84,7 +84,7 @@ cd web && npm test
 cd web && npx playwright install chromium && npm run test:e2e
 ```
 
-Current suites: **19/19 Foundry**, **41/41 Vitest**, and **4/4 Playwright browser tests**. CI runs all three on every push and pull request.
+Current suites: **19/19 Foundry**, **43/43 Vitest**, and **4/4 Playwright browser tests**. CI runs all three on every push and pull request.
 
 ## Game model
 
@@ -144,7 +144,7 @@ A full 18/18 board on the TEN bundle pays **75 OG**.
 
 ## Contract architecture
 
-`NumberChallenge.sol` is intentionally self-contained (apart from the OG token):
+`Slotline.sol` is intentionally self-contained (apart from the OG token):
 
 - One active game per address; one transaction to buy and start.
 - Full board state on-chain: slots, trap types, trap-used mask, current/next, powers, milestone claims, multiplier.
@@ -190,7 +190,7 @@ forge script script/Deploy.s.sol \
 `Deploy.s.sol` deploys:
 
 1. `OGToken` — fixed 100,000,000 OG supply minted to the deployer.
-2. `NumberChallenge` — game engine.
+2. `Slotline` — game engine.
 3. Approves and transfers `REWARD_SEED` OG into the reward pool.
 
 Use `--rpc-url celo` for mainnet. RPC endpoints are configured in `contracts/foundry.toml`:

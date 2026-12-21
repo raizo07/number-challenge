@@ -105,7 +105,7 @@ export function GameScreen({
           <button className="icon-btn" onClick={onExit} aria-label="Leave game">
             <ArrowLeft size={17} />
           </button>
-          <button className="brand-link brand-link--game" onClick={onExit} aria-label="Number Challenge home">
+          <button className="brand-link brand-link--game" onClick={onExit} aria-label="Slotline home">
             <Logo compact />
           </button>
           <span className={`mode-chip ${mode === 'practice' ? 'mode-chip--practice' : 'mode-chip--chain'}`}>
@@ -189,7 +189,7 @@ export function GameScreen({
         <section className="game-stage">
           <div className="stage-head">
             <div>
-              <span className="micro-label">NUMBER CHALLENGE</span>
+              <span className="micro-label">SLOTLINE</span>
               <h2>{game.active ? <>Keep the <em>order.</em></> : <>Board <em>settled.</em></>}</h2>
             </div>
             <div className="stage-head__right">
@@ -256,7 +256,7 @@ export function GameScreen({
       </main>
 
       <div className="game-foot">
-        <span>© {new Date().getFullYear()} NUMBER CHALLENGE</span>
+        <span>© {new Date().getFullYear()} SLOTLINE</span>
         <span>
           <ShieldCheck size={11} /> ORDER IS ENFORCED ON-CHAIN
         </span>

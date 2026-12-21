@@ -15,8 +15,8 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         <span />
       </span>
       <span className="logo-type">
-        <span className="logo-number">NUMBER</span>
-        <span className="logo-challenge">CHALLENGE</span>
+        <span className="logo-number">SLOTLINE</span>
+        <span className="logo-subtitle">SKILL GAME</span>
       </span>
     </span>
   );

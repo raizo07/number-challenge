@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, placeNumber } from '../game/engine';
 import {
+  LEGACY_SOUND_STORAGE_KEY,
   SOUND_STORAGE_KEY,
   clampVolume,
   createSoundEngine,
@@ -41,6 +42,16 @@ describe('sound settings', () => {
     expect(readSoundSettings({ getItem: (key) => store[key] ?? null })).toEqual({ enabled: false, volume: 0.25 });
     expect(readSoundSettings({ getItem: () => 'not json' })).toEqual(settings);
     expect(() => writeSoundSettings({ setItem: () => { throw new Error('blocked'); } }, settings)).not.toThrow();
+  });
+
+  it('migrates previous sound settings to the Slotline key', () => {
+    const data: Record<string, string> = { [LEGACY_SOUND_STORAGE_KEY]: JSON.stringify({ enabled: false, volume: 0.2 }) };
+    const storage = {
+      getItem: (key: string) => data[key] ?? null,
+      setItem: (key: string, value: string) => { data[key] = value; },
+    };
+    expect(readSoundSettings(storage)).toEqual({ enabled: false, volume: 0.2 });
+    expect(JSON.parse(data[SOUND_STORAGE_KEY])).toEqual({ enabled: false, volume: 0.2 });
   });
 
   it('returns no audio engine in a non-browser environment', () => {

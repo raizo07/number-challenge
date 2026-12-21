@@ -31,7 +31,7 @@ error ZeroAddress();
 /*                                    OG                                      */
 /* -------------------------------------------------------------------------- */
 
-/// @title OG — fixed-supply reward token for Number Challenge.
+/// @title OG — fixed-supply reward token for Slotline.
 /// @notice Deployed without an owner or mint function. 100M OG is minted once
 ///         to the treasury supplied at construction, making supply verifiable.
 contract OGToken {
@@ -87,16 +87,16 @@ contract OGToken {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                              NUMBER CHALLENGE                              */
+/*                              SLOTLINE                              */
 /* -------------------------------------------------------------------------- */
 
-/// @title Number Challenge
+/// @title Slotline
 /// @notice Skill-based on-chain number placement game on Celo.
 /// @dev Every game, trap, and power-up draw is resolved atomically in the
 ///      transaction that needs it. Randomness is mixed from block entropy,
 ///      the player, and a per-game nonce. The contract never exposes the
 ///      unseen deck, and no admin action can alter a live board.
-contract NumberChallenge {
+contract Slotline {
     /* ------------------------------- constants ------------------------------ */
 
     uint8 public constant SLOT_COUNT = 18;

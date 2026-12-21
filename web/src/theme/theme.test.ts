@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LEGACY_THEME_STORAGE_KEY,
   THEME_STORAGE_KEY,
   applyTheme,
   nextThemePreference,
@@ -26,6 +27,12 @@ describe('theme preferences', () => {
     expect(normalizeThemePreference('sepia')).toBe('system');
     expect(normalizeThemePreference(undefined)).toBe('system');
     expect(readThemePreference(memoryStorage({ [THEME_STORAGE_KEY]: 'neon' }))).toBe('system');
+  });
+
+  it('migrates the previous theme key to the Slotline key', () => {
+    const storage = memoryStorage({ [LEGACY_THEME_STORAGE_KEY]: 'dark' });
+    expect(readThemePreference(storage)).toBe('dark');
+    expect(storage.dump()[THEME_STORAGE_KEY]).toBe('dark');
   });
 
   it('resolves system against the OS preference', () => {

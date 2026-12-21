@@ -107,7 +107,7 @@ export function Header({
   return (
     <header className={`site-header ${scrolled ? 'site-header--scrolled' : ''}`}>
       <div className="site-header__inner">
-        <a className="brand-link" href="#top" aria-label="Number Challenge home">
+        <a className="brand-link" href="#top" aria-label="Slotline home">
           <Logo />
         </a>
         <nav className={`site-nav ${mobileOpen ? 'site-nav--open' : ''}`}>
