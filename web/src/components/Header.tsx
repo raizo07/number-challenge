@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Copy, LogOut, Wallet } from 'lucide-react';
 import { Logo, CeloMark } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 import { shortAddress } from '../game/constants';
 import type { WalletApi } from '../chain/useWallet';
 import { EXPLORER_URL, HAS_EXPLORER, TARGET_CHAIN } from '../chain/config';
@@ -115,6 +116,7 @@ export function Header({
           <button className="header-practice" onClick={onPractice}>
             Practice <ArrowUpRight size={14} />
           </button>
+          <ThemeToggle />
           <WalletButton wallet={wallet} />
           <button className="mobile-menu-btn" aria-label="Toggle menu" onClick={() => setMobileOpen((v) => !v)}>
             <span />
