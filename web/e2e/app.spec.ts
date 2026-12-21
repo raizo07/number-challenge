@@ -44,8 +44,8 @@ async function seedHistory(page: Page) {
   }, history);
 }
 
-test('theme and sound preferences switch and persist', async ({ page }) => {
-  await page.goto('/');
+test('V1 theme and sound preferences switch and persist', async ({ page }) => {
+  await page.goto('/?v=1');
   await expect(page).toHaveTitle(/Slotline/);
   await expect(page.locator('.site-header .logo-number')).toHaveText('SLOTLINE');
   const wordSpacing = await page.locator('.hero-line--sans').evaluate((el) => parseFloat(getComputedStyle(el).wordSpacing));
@@ -75,7 +75,7 @@ test('theme and sound preferences switch and persist', async ({ page }) => {
 });
 
 test('the visual How to Play explainer advances and opens the full rules', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?v=1');
   await page.locator('.site-nav button', { hasText: 'How to play' }).click();
   await expect(page.locator('.how-modal')).toBeVisible();
   await expect(page.locator('.explainer__progress')).toHaveText('01 / 05');
@@ -96,7 +96,7 @@ test('the visual How to Play explainer advances and opens the full rules', async
 
 test('player report shows failure points, streaks and local leaderboard data', async ({ page }) => {
   await seedHistory(page);
-  await page.goto('/');
+  await page.goto('/?v=1');
   await page.locator('.site-nav button', { hasText: 'My stats' }).click();
   await expect(page.locator('.stats-modal')).toBeVisible();
   await expect(page.locator('.stats-card')).toHaveCount(6);
@@ -113,8 +113,8 @@ test('player report shows failure points, streaks and local leaderboard data', a
   await expect(page.locator('.leaderboard-empty')).toContainText('waiting for a Celo deployment');
 });
 
-test('practice run starts and places a number; mobile menu stays contained', async ({ page }) => {
-  await page.goto('/');
+test('V1 practice run starts and places a number; mobile menu stays contained', async ({ page }) => {
+  await page.goto('/?v=1');
   await page.locator('.hero-actions .btn--yellow').click();
   await expect(page.locator('.game-shell')).toBeVisible();
   await expect(page.locator('.stage-head .micro-label')).toHaveText('SLOTLINE');
@@ -124,10 +124,74 @@ test('practice run starts and places a number; mobile menu stays contained', asy
   await expect(page.locator('.slot--filled')).toHaveCount(1);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?v=1');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await page.locator('.mobile-menu-btn').click();
   await page.locator('.site-nav button', { hasText: 'How to play' }).click();
   await expect(page.locator('.how-modal')).toBeVisible();
+});
+
+
+test('V2 is the default, starts a focused practice run in one click, and V1 is one switch away', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.v2-shell')).toBeVisible();
+  await expect(page.locator('.v2-title__top')).toHaveText('LUCK HAS');
+  const spacing = await page.locator('.v2-title__top').evaluate((el) => parseFloat(getComputedStyle(el).wordSpacing));
+  expect(spacing).toBeGreaterThan(12);
+  await expect(page.locator('.v2-step')).toHaveCount(3);
+  await expect(page.locator('.v2-main')).not.toContainText('Celo');
+  await expect(page.locator('.v2-footer')).toContainText('Built on Celo');
+  await expect(page.locator('.site-header')).toHaveCount(0);
+
+  await page.locator('.v2-quiet-btn').click();
+  await expect(page.locator('.how-modal')).toBeVisible();
+  await page.locator('.how-modal .modal-close').click();
+
+  await page.locator('.v2-cta').click();
+  await expect(page.locator('.game-shell--focus')).toBeVisible();
+  await expect(page.locator('.first-move-tip--focus')).toContainText('Tap a glowing slot.');
+  await expect(page.locator('.game-rail--right')).toBeHidden();
+  await expect(page.locator('.game-protocol-bar')).toBeHidden();
+  await expect(page.locator('.field-readout')).toBeHidden();
+  await expect(page.locator('.slot--legal')).toHaveCount(18);
+  await page.locator('.slot--legal').first().click();
+  await expect(page.locator('.slot--filled')).toHaveCount(1);
+  await page.waitForTimeout(250);
+  if (await page.locator('.result-modal').isVisible().catch(() => false)) {
+    await page.locator('.result-modal .modal-close').click();
+  }
+
+  await page.getByRole('button', { name: 'Leave game' }).click();
+  await expect(page.locator('.v2-shell')).toBeVisible();
+  await page.locator('.v2-version-btn').click();
+  await expect(page.locator('.site-header')).toBeVisible();
+  await expect(page).toHaveURL(/\?v=1$/);
+  await page.reload();
+  await expect(page.locator('.site-header')).toBeVisible();
+  await expect(page.locator('.v2-shell')).toHaveCount(0);
+
+  await page.locator('.site-footer button', { hasText: 'Simple V2' }).click();
+  await expect(page.locator('.v2-shell')).toBeVisible();
+  await expect(page).toHaveURL(/\?v=2$/);
+});
+
+test('V2 mobile fits the viewport, puts the draw first, and starts without overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?v=2');
+  await expect(page.locator('.v2-shell')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator('.v2-help-icon')).toBeVisible();
+  await expect(page.locator('.v2-header__link')).toBeHidden();
+  await page.locator('.v2-cta').click();
+  await expect(page.locator('.game-shell--focus')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator('.slot--legal')).toHaveCount(18);
+
+  const order = await page.evaluate(() => {
+    const top = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().top ?? -1;
+    return [top('.game-rail--left .draw-panel'), top('.game-stage'), top('.focus-power-tip')];
+  });
+  expect(order[0]).toBeLessThan(order[1]);
+  expect(order[1]).toBeLessThan(order[2]);
 });

@@ -38,7 +38,7 @@ import type { ChainGameApi } from '../chain/useChainGame';
 import { CONTRACTS_CONFIGURED, TARGET_CHAIN } from '../chain/config';
 import { shortAddress } from '../game/constants';
 
-interface LobbyProps {
+interface LobbyV1Props {
   wallet: WalletApi;
   chain: ChainGameApi;
   practiceStats: PracticeStats;
@@ -50,6 +50,7 @@ interface LobbyProps {
   onStats: () => void;
   onChainStart: (id: BundleId) => Promise<boolean>;
   onChainResume: () => void;
+  onShowV2: () => void;
 }
 
 const TRAP_COLOR: Record<TrapId, string> = { bomb: 'coral', lucky: 'gold', magnet: 'sky', ufo: 'violet', windy: 'mint' };
@@ -249,7 +250,7 @@ function Checkout({
   );
 }
 
-export function Lobby({
+export function LobbyV1({
   wallet,
   chain,
   practiceStats,
@@ -261,7 +262,8 @@ export function Lobby({
   onStats,
   onChainStart,
   onChainResume,
-}: LobbyProps) {
+  onShowV2,
+}: LobbyV1Props) {
   const [selected, setSelected] = useState<BundleId>(3);
   const [checkout, setCheckout] = useState(false);
   const selectedBundle = useMemo(() => MULTIPLIERS.find((b) => b.id === selected)!, [selected]);
@@ -625,7 +627,7 @@ export function Lobby({
             <span className="footer-chain"><CeloMark style={{ width: 13, height: 13 }} /> {TARGET_CHAIN.name}</span>
           </div>
           <div className="footer-links">
-            <div><span>PLAY</span><button onClick={onPractice}>Practice</button><a href="#arena">Paid arena</a><button onClick={onHowTo}>How to play</button></div>
+            <div><span>PLAY</span><button onClick={onPractice}>Practice</button><a href="#arena">Paid arena</a><button onClick={onHowTo}>How to play</button><button onClick={onShowV2}>Simple V2</button></div>
             <div><span>PROTOCOL</span><a href="#proof">Fairness</a><a href="#mechanics">Power-ups</a><a href="#proof">Rewards</a></div>
             <div><span>COMMUNITY</span><a href="https://celo.org" target="_blank" rel="noreferrer">Celo</a><a href="https://discord.com/invite/celo" target="_blank" rel="noreferrer">Discord</a><a href="https://x.com/celo" target="_blank" rel="noreferrer">X</a></div>
           </div>

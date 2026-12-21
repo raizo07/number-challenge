@@ -11,7 +11,9 @@ Slotline is a skill-based number-placement game built from the ground up for **C
 
 Practice is completely off-chain and free. Paid runs settle on Celo, where the contract validates every move and auto-transfers $OG rewards when the board closes.
 
-![Slotline lobby](docs/lobby.png)
+The default homepage is **V2**, a play-first page with one clear action and a three-step primer. The full original experience is kept as **V1**. Append `?v=1` to the URL, use the V1 switch, or set `VITE_HOME_VERSION=1` to make V1 the deployment default. Browsers remember the last version chosen.
+
+![Slotline V2 homepage](docs/lobby.png)
 
 ## What is in this build
 
@@ -31,16 +33,22 @@ Practice is completely off-chain and free. Paid runs settle on Celo, where the c
 | Leaderboard | Contract-computed top 10 paid runs, connected-wallet rank, plus local practice bests |
 | Contracts | Solidity 0.8.24, Foundry tests, one-transaction buy + start |
 | UI | Responsive 1440px desktop game table through 390px mobile, accessible controls and focus states |
+| V2 homepage | Play-first default: one primary CTA, 3-step primer, focused game view without reward/run-log clutter |
+| V1 classic | Full homepage, paid arena, pricing, leaderboard, mechanics and fairness detail |
 
 ### Screens
 
-| Game table | Gem draw |
+| V2 focused game | Gem draw |
 | --- | --- |
-| ![Game table](docs/game.png) | ![Power-up draw](docs/power-draw.png) |
+| ![V2 focused game](docs/game.png) | ![Power-up draw](docs/power-draw.png) |
 
-| Mobile lobby | Mobile game |
+| Mobile V2 lobby | Mobile V2 game |
 | --- | --- |
-| ![Mobile lobby](docs/mobile-lobby.png) | ![Mobile game](docs/mobile-game.png) |
+| ![Mobile V2 lobby](docs/mobile-lobby.png) | ![Mobile V2 game](docs/mobile-game.png) |
+
+| V1 classic homepage | V1 game table |
+| --- | --- |
+| ![V1 classic homepage](docs/v1-lobby.png) | ![V1 game table](docs/v1-game.png) |
 
 ## Repository layout
 
@@ -52,8 +60,9 @@ slotline/
 │   └── script/Deploy.s.sol     # Celo deployment + reward seed
 ├── web/                        # React 19 + Vite client
 │   ├── src/game/               # deterministic practice engine + tests
+│   ├── src/home/               # V1/V2 homepage version resolver + tests
 │   ├── src/chain/              # viem wallet, reads, writes, polling
-│   ├── src/components/         # lobby, board, rails, modals
+│   ├── src/components/         # V1/V2 lobbies, board, rails, modals
 │   └── src/styles.css          # design system
 ├── docs/                       # screenshots
 └── README.md
@@ -71,6 +80,9 @@ npm run dev
 
 Open the url Vite prints. Practice runs are local, deterministic by seed, and saved to `localStorage`.
 
+- V2 (default): `/`
+- V1 classic: `/?v=1`
+
 ### Tests
 
 ```bash
@@ -84,7 +96,7 @@ cd web && npm test
 cd web && npx playwright install chromium && npm run test:e2e
 ```
 
-Current suites: **19/19 Foundry**, **43/43 Vitest**, and **4/4 Playwright browser tests**. CI runs all three on every push and pull request.
+Current suites: **19/19 Foundry**, **48/48 Vitest**, and **6/6 Playwright browser tests**. CI runs all three on every push and pull request.
 
 ## Game model
 
