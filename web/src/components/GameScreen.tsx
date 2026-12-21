@@ -14,6 +14,7 @@ import {
 import { Logo } from './Logo';
 import { WalletButton } from './Header';
 import { ThemeToggle } from './ThemeToggle';
+import { SoundToggle } from './SoundToggle';
 import { Board } from './Board';
 import { CurrentDraw, PowerRail, RunIntel } from './GameRails';
 import { PowerConfirmModal, PowerDrawModal, ResignModal } from './Modals';
@@ -130,6 +131,7 @@ export function GameScreen({
             <strong>{formatOg(game.active ? projectedReward(game) : game.reward)}<i> OG</i></strong>
           </div>
           <ThemeToggle compact />
+          <SoundToggle compact />
           {mode === 'practice' ? (
             <button className="icon-btn" onClick={onHowTo} aria-label="How to play"><CircleHelp size={17} /></button>
           ) : (

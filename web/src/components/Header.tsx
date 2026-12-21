@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Copy, LogOut, Wallet } from 'lucide-react';
 import { Logo, CeloMark } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
+import { SoundToggle } from './SoundToggle';
 import { shortAddress } from '../game/constants';
 import type { WalletApi } from '../chain/useWallet';
 import { EXPLORER_URL, HAS_EXPLORER, TARGET_CHAIN } from '../chain/config';
@@ -27,8 +28,8 @@ export function WalletButton({ wallet, compact = false }: { wallet: WalletApi; c
         disabled={wallet.connecting}
       >
         <span className="wallet-dot" />
-        {wallet.connecting ? 'CONNECTING' : compact ? 'CONNECT' : 'CONNECT WALLET'}
-        <Wallet size={15} />
+        <span className="wallet-btn__text">{wallet.connecting ? 'CONNECTING' : compact ? 'CONNECT' : 'CONNECT WALLET'}</span>
+        <Wallet size={15} className="wallet-btn__wallet-icon" />
       </button>
     );
   }
@@ -37,8 +38,9 @@ export function WalletButton({ wallet, compact = false }: { wallet: WalletApi; c
     <div className="wallet-wrap" ref={ref}>
       <button className={`wallet-btn wallet-btn--connected ${compact ? 'wallet-btn--compact' : ''}`} onClick={() => setOpen((v) => !v)}>
         <span className={`wallet-dot ${wallet.isWrongNetwork ? 'wallet-dot--warn' : ''}`} />
-        <span className="wallet-address">{shortAddress(wallet.address)}</span>
-        <ChevronDown size={14} className={open ? 'rotate-180' : ''} />
+        <span className="wallet-btn__text wallet-address">{shortAddress(wallet.address)}</span>
+        <Wallet size={15} className="wallet-btn__wallet-icon" />
+        <ChevronDown size={14} className={`wallet-btn__chevron ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div className="wallet-menu">
@@ -117,6 +119,7 @@ export function Header({
             Practice <ArrowUpRight size={14} />
           </button>
           <ThemeToggle />
+          <SoundToggle />
           <WalletButton wallet={wallet} />
           <button className="mobile-menu-btn" aria-label="Toggle menu" onClick={() => setMobileOpen((v) => !v)}>
             <span />
