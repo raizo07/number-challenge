@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Header, WalletButton } from './Header';
+import { LeaderboardSection } from './LeaderboardSection';
 import { useBodyLock } from './useBodyLock';
 import { CeloMark, Logo } from './Logo';
 import { PowerIcon, TrapIcon } from './GameIcons';
@@ -494,6 +495,27 @@ export function Lobby({
           </div>
         </section>
 
+        <section className="leaderboard section-pad" id="leaderboard">
+          <div className="section-head">
+            <div>
+              <span className="section-index">04 / THE BOARD</span>
+              <h2>Skill leaves a <em>trail.</em></h2>
+            </div>
+            <p>
+              The contract publishes the top ten paid players and sorts them by full clears, best board,
+              then OG earned. Local practice bests stay on this device and out of the global table.
+            </p>
+          </div>
+          <LeaderboardSection
+            rows={chain.leaderboard}
+            myRank={chain.leaderboardRank}
+            walletAddress={wallet.address}
+            configured={CONTRACTS_CONFIGURED}
+            history={runHistory}
+            onConnect={wallet.connect}
+          />
+        </section>
+
         <section className="practice-cta section-pad">
           <div className="practice-panel">
             <div className="practice-panel__glow" />
@@ -531,7 +553,7 @@ export function Lobby({
         <section className="proof section-pad" id="proof">
           <div className="section-head">
             <div>
-              <span className="section-index">04 / THE PROOF</span>
+              <span className="section-index">05 / THE PROOF</span>
               <h2>Skill on the board.<br /><em>Math underneath.</em></h2>
             </div>
             <p>
@@ -579,7 +601,7 @@ export function Lobby({
                 <span className={CONTRACTS_CONFIGURED ? 'status status--live' : 'status'}>{CONTRACTS_CONFIGURED ? 'LIVE' : 'NOT CONFIGURED'}</span>
               </div>
               <div className="proof-links">
-                <span><Check size={12} /> 17 Foundry tests</span>
+                <span><Check size={12} /> 19 Foundry tests</span>
                 <span><Check size={12} /> Escrowed reward reserve</span>
                 <span><Check size={12} /> 3-power cap</span>
               </div>

@@ -26,6 +26,7 @@ Practice is completely off-chain and free. Paid runs settle on Celo, where the c
 | Learn mode | Five-step visual How to Play walkthrough with animated directional arrows and the full rulebook behind it |
 | Player stats | Player report modal with win rate, averages, failure histogram, last blocking number, and local/on-chain split |
 | Streaks | Daily play streak and consecutive full-clear streak, current + best, with local-calendar reset rules |
+| Leaderboard | Contract-computed top 10 paid runs, connected-wallet rank, plus local practice bests |
 | Contracts | Solidity 0.8.24, Foundry tests, one-transaction buy + start |
 | UI | Responsive 1440px desktop game table through 390px mobile, accessible controls and focus states |
 
@@ -45,7 +46,7 @@ Practice is completely off-chain and free. Paid runs settle on Celo, where the c
 number-challenge/
 ├── contracts/                  # Foundry project
 │   ├── src/NumberChallenge.sol # game engine + OG ERC-20
-│   ├── test/                   # 17 Foundry tests
+│   ├── test/                   # 19 Foundry tests
 │   └── script/Deploy.s.sol     # Celo deployment + reward seed
 ├── web/                        # React 19 + Vite client
 │   ├── src/game/               # deterministic practice engine + tests
@@ -78,7 +79,7 @@ cd contracts && forge test
 cd web && npm test
 ```
 
-Current suites: **17/17 Foundry** and **40/40 Vitest**.
+Current suites: **19/19 Foundry** and **41/41 Vitest**.
 
 ## Game model
 
@@ -146,6 +147,7 @@ A full 18/18 board on the TEN bundle pays **75 OG**.
 - Trap effects are resolved recursively with a depth cap.
 - `_finish` pays the player, updates stats, releases the reserve, and emits `GameFinished` atomically.
 - A permissionless `settleIfBlocked` escape hatch lets anyone close a genuinely dead board.
+- The top-10 leaderboard lives on-chain and ranks by full clears, best board, total OG earned, then fewer games.
 - Owner can pause new entries and withdraw CELO fees. Owner **cannot** alter a live board, reroll a draw, or change a payout.
 
 ### Randomness — important engineering note

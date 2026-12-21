@@ -242,3 +242,15 @@ export function calculateStreaks(records: RunRecord[], now = new Date()): Streak
     win: calculateWinStreak(ordered),
   };
 }
+
+export function practiceBestRuns(records: RunRecord[], limit = 5): RunRecord[] {
+  return records
+    .filter((record) => record.mode === 'practice')
+    .sort((a, b) => {
+      if (a.won !== b.won) return a.won ? -1 : 1;
+      if (a.filled !== b.filled) return b.filled - a.filled;
+      if (a.reward !== b.reward) return b.reward - a.reward;
+      return b.playedAt - a.playedAt;
+    })
+    .slice(0, limit);
+}

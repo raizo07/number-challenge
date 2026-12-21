@@ -190,6 +190,14 @@ contract NumberChallenge {
         uint8 lastFailureLevel;
     }
 
+    struct LeaderboardEntry {
+        address player;
+        uint32 wins;
+        uint8 bestFilled;
+        uint256 totalEarned;
+        uint32 gamesPlayed;
+    }
+
     /* ------------------------------- immutables ----------------------------- */
 
     OGToken public immutable og;
@@ -205,6 +213,9 @@ contract NumberChallenge {
     mapping(address => mapping(uint8 => uint16)) public entries;
     mapping(address => PlayerStats) public playerStats;
     mapping(uint8 => Bundle) public bundles;
+
+    LeaderboardEntry[10] private _leaderboard;
+    uint8 public leaderboardCount;
 
     uint256 public reservedRewards;
     uint256 public totalGames;
@@ -486,6 +497,20 @@ contract NumberChallenge {
         return playerStats[player];
     }
 
+    function leaderboardPage() external view returns (LeaderboardEntry[] memory page) {
+        page = new LeaderboardEntry[](leaderboardCount);
+        for (uint8 i = 0; i < leaderboardCount; i++) {
+            page[i] = _leaderboard[i];
+        }
+    }
+
+    function leaderboardRank(address player) external view returns (uint8) {
+        for (uint8 i = 0; i < leaderboardCount; i++) {
+            if (_leaderboard[i].player == player) return i + 1;
+        }
+        return 0;
+    }
+
     function entriesOf(address player) external view returns (uint16[4] memory out) {
         out[0] = entries[player][0];
         out[1] = entries[player][1];
@@ -703,7 +728,61 @@ contract NumberChallenge {
         }
         if (won) totalWins++;
 
+        _refreshLeaderboard(player);
         emit GameFinished(player, g.placed, won, reward, g.multiplierBps);
+    }
+
+    /// @dev Maintains a compact top-10 board. Updates are O(10), sorted by
+    ///      full clears, best board, total OG earned, then fewer games played.
+    function _refreshLeaderboard(address player) internal {
+        PlayerStats storage stats = playerStats[player];
+        LeaderboardEntry memory candidate = LeaderboardEntry({
+            player: player,
+            wins: stats.wins,
+            bestFilled: stats.bestFilled,
+            totalEarned: stats.totalEarned,
+            gamesPlayed: stats.gamesPlayed
+        });
+
+        uint8 oldCount = leaderboardCount;
+        uint8 kept = 0;
+        for (uint8 i = 0; i < oldCount; i++) {
+            if (_leaderboard[i].player == player) continue;
+            if (kept != i) _leaderboard[kept] = _leaderboard[i];
+            kept++;
+        }
+
+        uint8 insertAt = kept;
+        for (uint8 i = 0; i < kept; i++) {
+            if (_isBetterLeader(candidate, _leaderboard[i])) {
+                insertAt = i;
+                break;
+            }
+        }
+
+        uint8 newCount = kept;
+        if (insertAt < _leaderboard.length) {
+            if (newCount < _leaderboard.length) newCount++;
+            for (uint8 i = newCount - 1; i > insertAt; i--) {
+                _leaderboard[i] = _leaderboard[i - 1];
+            }
+            _leaderboard[insertAt] = candidate;
+        } else if (newCount < _leaderboard.length) {
+            _leaderboard[newCount] = candidate;
+            newCount++;
+        }
+
+        for (uint8 i = newCount; i < oldCount; i++) {
+            delete _leaderboard[i];
+        }
+        leaderboardCount = newCount;
+    }
+
+    function _isBetterLeader(LeaderboardEntry memory a, LeaderboardEntry memory b) internal pure returns (bool) {
+        if (a.wins != b.wins) return a.wins > b.wins;
+        if (a.bestFilled != b.bestFilled) return a.bestFilled > b.bestFilled;
+        if (a.totalEarned != b.totalEarned) return a.totalEarned > b.totalEarned;
+        return a.gamesPlayed < b.gamesPlayed;
     }
 
     function _isPlaceable(Game storage g, uint8 slot, uint16 value) internal view returns (bool) {

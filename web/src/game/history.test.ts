@@ -6,6 +6,7 @@ import {
   clearRunHistory,
   loadRunHistory,
   normalizeRunRecordForTest,
+  practiceBestRuns,
   summarizeHistory,
   type RunRecord,
 } from './history';
@@ -50,6 +51,15 @@ describe('run history', () => {
     expect(summary.failures[9]).toBe(1);
     expect(summary.lastFailureNumber).toBe(280);
     expect(summary.lastFailureLevel).toBe(9);
+  });
+
+  it('builds a local best-runs board without mixing in paid runs', () => {
+    const rows = practiceBestRuns([
+      record({ id: 'win', won: true, filled: 18, reward: 7 }),
+      record({ id: 'blocked', filled: 12, reward: 4 }),
+      record({ id: 'chain-win', mode: 'chain', won: true, filled: 18, reward: 7 }),
+    ]);
+    expect(rows.map((item) => item.id)).toEqual(['win', 'blocked']);
   });
 
   it('persists a new record, dedupes by id, and survives corrupt storage', () => {
