@@ -5,6 +5,8 @@
 **Live:** [number-challenge-seven.vercel.app](https://number-challenge-seven.vercel.app)
 **Source:** [github.com/raizo07/number-challenge](https://github.com/raizo07/number-challenge)
 
+![CI](https://github.com/raizo07/number-challenge/actions/workflows/ci.yml/badge.svg)
+
 Number Challenge is a skill-based number-placement game built from the ground up for **Celo**. Eighteen unique numbers from 1–999 are drawn one at a time. Place every number into one of eighteen slots while keeping the board in ascending order. Read the traps, bank power-ups at gem milestones, and keep your corridors open.
 
 Practice is completely off-chain and free. Paid runs settle on Celo, where the contract validates every move and auto-transfers $OG rewards when the board closes.
@@ -77,9 +79,12 @@ cd contracts && forge test
 
 # Browser engine tests (Vitest)
 cd web && npm test
+
+# Browser E2E (Playwright)
+cd web && npx playwright install chromium && npm run test:e2e
 ```
 
-Current suites: **19/19 Foundry** and **41/41 Vitest**.
+Current suites: **19/19 Foundry**, **41/41 Vitest**, and **4/4 Playwright browser tests**. CI runs all three on every push and pull request.
 
 ## Game model
 

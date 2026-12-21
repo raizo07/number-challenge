@@ -18,3 +18,7 @@ contracts/.git/
 
 *.tsbuildinfo
 .vercel
+
+web/playwright-report/
+web/test-results/
+web/blob-report/
